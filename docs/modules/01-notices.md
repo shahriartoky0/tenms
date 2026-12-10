@@ -3,7 +3,7 @@
 - **Owner:** TaghyeerShahriarToky (Team Lead)   **Status:** Not started
 - **Code:** `lib/features/notices/` *(to be created)*   **Related ADRs:** `docs/decisions/0003-align-stack-to-assessment-brief.md`
 - **Last reviewed:** 2026-12-10 by TaghyeerShahriarToky
-- **Source:** `docs/assessment-brief.pdf` (Goal, Screens, States, UI/UX, Must have, Mock API)
+- **Source:** `instruction/assessment-brief.pdf`, local, not committed (Goal, Screens, States, UI/UX, Must have, Mock API)
 
 ## 1. Business purpose
 The whole product: a single-screen notice board. Students see school notices, spot unread ones
@@ -55,7 +55,8 @@ save must roll back kindly so the student never sees a wrong or broken state.
 ## 5. Current state
 - **Built & working:** nothing feature-specific. Reusable foundations exist: one Dio
   (`lib/core/network/dio_client.dart`), `BaseRemoteDataSource.callApi` / `parse`, `guard()` +
-  `Failure`, `LocalCache` (Hive), theme light/dark, `AppSnackbar`, `OfflineBanner`.
+  `Failure`, `LocalCache` (Hive), theme light/dark, `AppSnackbar`, `OfflineBanner`. Core trimmed to the brief (ADR 0004): no
+  auth/token stack, no paging, foreign copied-in files removed; `flutter analyze` clean.
 - **Partial / needs rework:** stack migration per ADR 0003 (codegen providers, freezed,
   easy_localization replacing gen-l10n) — see `project-conventions` §10.
 - **Broken / risky:** none.

@@ -6,9 +6,6 @@ import '../config/app_environment.dart';
 import '../config/app_logger.dart';
 import '../network/connectivity_service.dart';
 import '../network/dio_client.dart';
-import '../network/token_refresh_service.dart';
-import '../network/token_store.dart';
-import '../services/session_expiry_handler.dart';
 import '../storage/app_local_cache.dart';
 import '../storage/local_cache.dart';
 import 'package:tenms/features/example/di/dependencies.dart';
@@ -29,22 +26,8 @@ Future<void> configureDependencies(AppEnvironment env) async {
     ..registerSingleton<AppEnvironment>(env)
     ..registerSingleton<Logger>(createAppLogger(enabled: env.enableLogging))
     ..registerSingleton<ConnectivityService>(ConnectivityPlusService())
-    ..registerLazySingleton<TokenStore>(SecureTokenStore.new)
-    ..registerLazySingleton(() => SessionExpiryHandler(sl()))
-    ..registerLazySingleton(
-      () => TokenRefreshService(
-        store: sl(),
-        refreshCall: DioRefreshCall(DioClient.bare(env)).call,
-      ),
-    )
     ..registerLazySingleton<Dio>(
-      () => DioClient.create(
-        env: env,
-        refreshService: sl(),
-        sessionExpiry: sl(),
-        connectivity: sl(),
-        logger: sl(),
-      ),
+      () => DioClient.create(env: env, connectivity: sl(), logger: sl()),
     );
 
   final cache = AppLocalCache();

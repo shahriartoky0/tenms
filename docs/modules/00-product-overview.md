@@ -1,7 +1,7 @@
 # 00 — Product overview: Notice 101 (10MS Notice)
 
 > The high-level business picture every module BRD hangs off. Source of truth for scope is the
-> assessment brief, `docs/assessment-brief.pdf`; this page restates it and keeps it reconciled with the
+> assessment brief, `instruction/assessment-brief.pdf`, local, not committed; this page restates it and keeps it reconciled with the
 > codebase.
 
 ## 1. Business goal

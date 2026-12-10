@@ -68,12 +68,11 @@ Avoid parallel stacks — they double the surface area and drift:
 - Reference shape: **`lib/features/example/`** (`data`/`domain`/`presentation`/`di`). Scaffold a new
   feature with the kit: `dart run bin/create_app.dart feature <name> -C <app>`.
 - Shared building blocks before you write your own: `lib/core/base/base_remote_datasource.dart`,
-  `lib/core/error/guard.dart`, `lib/core/paging/` (paging state + controller + `PagingListView`),
-  `lib/core/widgets/` (AppButton & co.).
+  `lib/core/error/guard.dart`, `lib/core/widgets/` (AppButton, AppSnackbar, OfflineBanner).
 
 ## Quick checklist
 - [ ] New code sits in the right layer; domain stays pure.
 - [ ] Dependencies point inward; cross-feature via interfaces/`core`.
 - [ ] No new parallel foundational stack introduced; built on `lib/core/`.
 - [ ] DTO↔domain mapping present; UI sees domain types only.
-- [ ] Reused `core/base`, `core/paging`, `core/widgets` instead of re-rolling equivalents.
+- [ ] Reused `core/base`, `core/widgets` instead of re-rolling equivalents.

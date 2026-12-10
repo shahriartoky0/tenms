@@ -7,10 +7,9 @@ import '../core/widgets/offline_banner.dart';
 import '../l10n/app_localizations.dart';
 import 'app_providers.dart';
 import 'router.dart';
-import 'session_expiry_listener.dart';
 
 /// The root widget: app-wide providers (riverpod), theme, router
-/// (go_router), and the global overlays (offline banner, session expiry).
+/// (go_router), and the global offline banner.
 class App extends StatelessWidget {
   const App({super.key});
 
@@ -28,11 +27,9 @@ class App extends StatelessWidget {
           themeMode: themeMode,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, child) => SessionExpiryListener(
-            child: OfflineBanner(
-              connectivity: sl(),
-              child: child ?? const SizedBox.shrink(),
-            ),
+          builder: (context, child) => OfflineBanner(
+            connectivity: sl(),
+            child: child ?? const SizedBox.shrink(),
           ),
         ),
       ),

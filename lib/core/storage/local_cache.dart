@@ -2,7 +2,7 @@
 /// preferences that aren't secrets). One interface, one implementation chosen
 /// at generation time (hive) in `app_local_cache.dart`.
 ///
-/// NOT for tokens or other secrets — those go in TokenStore (secure storage).
+/// NOT for secrets — the app has none (mock data only, no auth).
 abstract class LocalCache {
   Future<void> init();
   Future<String?> read(String key);

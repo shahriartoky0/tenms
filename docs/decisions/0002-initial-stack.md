@@ -12,7 +12,7 @@ Claude Team Kit) and lets each app pick its own stack.
 ## Decision
 - **State management:** riverpod
 - **Routing:** go_router
-- **Local storage:** hive (+ `flutter_secure_storage` for tokens)
+- **Local storage:** hive (+ `flutter_secure_storage` for tokens — removed by ADR 0004, no auth)
 - **Optional modules:** l10n, envs_multi
 - **Always:** get_it DI, one Dio with interceptors (auth/refresh, offline retry, logging), dartz
   `Either<Failure, T>` at repository boundaries, feature-first `data/domain/presentation/di`.

@@ -24,9 +24,8 @@ patterns; concrete library choices live in `project-conventions`.
 ## 2. Data loading & memory
 - **Paginate** large collections (cursor/offset); load on demand, show skeletons, and cancel
   in-flight work on dispose.
-- **Use the shared paging stack** for paged lists — `lib/core/paging/` (`paging_state.dart`,
-  `paging_notifier.dart`, `paging_list_view.dart`). Don't hand-roll another scroll-listener +
-  page-counter. (A small fixed list, like the 12 notices, doesn't need paging.)
+- **No paging stack today** — the 12 notices are one fixed list, so `core/paging/` was removed
+  (ADR 0004). If a large list ever needs it, add ONE shared paging notifier + list view in `core/`.
 - Loading placeholders are **skeletons** shaped like the real rows (the brief requires them); build
   them from theme colours and reuse one skeleton widget across screens.
 - Dispose controllers, streams, and subscriptions; avoid retaining large objects/images. Cap image

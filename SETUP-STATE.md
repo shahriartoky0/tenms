@@ -16,7 +16,7 @@ let the guided flow do it, one step at a time, after each step is actually done 
 ## A. Team-Lead rollout (one-time, for the repo)
 
 - **Owner (Team Lead):** TaghyeerShahriarToky (`shahriartoky555`)
-- **Started:** 10-Dec-2026   **Completed:** ‹date›
+- **Started:** 10-Dec-2026   **Completed:** 10-Dec-2026
 
 | # | Step | Status | Verified by TL |
 |---|------|--------|----------------|
@@ -27,7 +27,7 @@ let the guided flow do it, one step at a time, after each step is actually done 
 | T5 | Module BRDs seeded (product overview confirmed + one example module BRD created) | ☑ 10-Dec-2026 — `00-product-overview.md` + `01-notices.md` | ☑ plan approved |
 | T6 | Agent operating principles confirmed (`CLAUDE.md` §3 reflects how agents should work here) | ☑ 10-Dec-2026 — §3 unchanged; §8 adds the AI prompt log rule | ☑ plan approved |
 | T7 | Shared files committed (NOT any `identity.local`) | ☑ 10-Dec-2026 | ☑ |
-| T8 | Hook verified (identity block appears on a fresh session) + rollout announced to devs | ☐ | ☐ |
+| T8 | Hook verified (identity block appears on a fresh session) + rollout announced to devs | ☑ 10-Dec-2026 — identity block shown after restart (source: file) | ☑ |
 
 **Verifying git-tracking (T1/T8).** Use `git check-ignore <path>` **without** `-v`:
 
@@ -49,4 +49,4 @@ Append one row per developer as they onboard (the flow does this for you).
 | Developer (slug) | Date | Identity set | Hook approved & verified |
 |------------------|------|--------------|--------------------------|
 | ‹example: janedev› | ‹date› | ☐ | ☐ |
-| shahriartoky555 (Team Lead) | 10-Dec-2026 | ☑ | ☐ restart pending |
+| shahriartoky555 (Team Lead) | 10-Dec-2026 | ☑ | ☑ 10-Dec-2026 |

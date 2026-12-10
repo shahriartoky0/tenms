@@ -31,8 +31,8 @@ flag it (see `CLAUDE.md` §3).
 ## 2. Security & configuration
 - **No secrets in source or git history** — keys/tokens via build-time config (`--dart-define`), not
   literals. Rotate any key that lands in a commit.
-- **Store credentials securely** — tokens go through `TokenStore` (`flutter_secure_storage`), never
-  `shared_preferences` or the local cache.
+- **Store credentials securely** — the app has no auth today (ADR 0004). If tokens are ever added,
+  they go in secure storage (`flutter_secure_storage`), never `shared_preferences` or the local cache.
 - **Never log secrets.** Use the injected `Logger` (`lib/core/config/app_logger.dart`, `Level.off` in
   release); the `LoggingInterceptor` redacts `Authorization`. Never raw `print()`.
 - **Select environment by entry point / script** — `scripts/switch-to-<env>.sh`, `scripts/run.sh`,
@@ -48,7 +48,7 @@ flag it (see `CLAUDE.md` §3).
 - **Delete dead code:** no committed `.backup` files or large commented-out blocks.
 
 ## Review checklist
-- [ ] No secrets in source/logs; credentials in `TokenStore`; env via scripts/entry points.
+- [ ] No secrets in source/logs; no credentials in plain storage; env via scripts/entry points.
 - [ ] Errors typed at the boundary (`Either` + `guard`).
 - [ ] Optimistic writes roll back with a friendly Retry; double submits blocked.
 - [ ] Single responsibility; immutable state; no silent fallbacks; no shipped fakes.

@@ -5,12 +5,11 @@ Each module of the app gets a **BRD (Business Requirements Document)** here that
 current, these are how the codebase stays aligned to the business goal — and how any agent picks up
 the right context before building in a module.
 
-> **Ownership:** the **Team Lead** creates and curates module BRDs (using `_TEMPLATE.md`). Any agent
+> **Ownership:** the **Team Lead** creates and curates module BRDs . Any agent
 > **reads** the relevant BRD before working in that module, and **updates the "current state / what's
 > needed" sections** when a change lands.
 
 ## Files
-- `_TEMPLATE.md` — copy this to create a new module BRD: `NN-<module-name>.md`.
 - `00-product-overview.md` — the high-level business picture (goal, actors, pillars, module map),
   reconciled against the codebase. **Read this first**; it is the map the rest of these follow.
 
@@ -18,7 +17,7 @@ the right context before building in a module.
 |---|---|---|---|
 | `01-notices.md` | Notices (single screen) | `features/notices/` | Planned (not started) |
 
-Add a row per BRD as you create them from `_TEMPLATE.md`.
+Add a row per BRD as you create them (`NN-<module-name>.md`).
 
 ## How to write a good module BRD
 - **Business first, then reality.** State the business purpose and the intended user outcomes, *then*
@@ -29,4 +28,4 @@ Add a row per BRD as you create them from `_TEMPLATE.md`.
 - **Keep it current.** When a module changes, update its "current state / what's needed" in the same
   change. The BRD is a living alignment doc, not a one-time spec.
 - **Business goal, not task status churn.** Durable intent + current gaps live here; day-to-day work
-  logs live in `.claude/sessions/`.
+  logs live in the (local) session logs.

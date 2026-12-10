@@ -15,7 +15,7 @@
 - **Product:** **Notice 101 / 10MS Notice** (`tenms`, bundle `com.tenms.tenms`) — a single-screen
   notice board where students read school notices in English and Bangla. Unread notices stand out
   (not by colour alone); tapping one expands it in place and marks it read optimistically, rolling
-  back kindly if the save fails. **Source of truth: `docs/assessment-brief.pdf`** (the assessment
+  back kindly if the save fails. **Source of truth: `instruction/assessment-brief.pdf`** (the assessment
   brief — scope, wireframes, mock API contract, mock data, deliverables).
 - **Status:** mock data only — no real backend, no auth. The notices feature is not built yet;
   `features/example/` is the starter-kit reference. Backend URLs in `AppEnvironment` are placeholders.
@@ -25,14 +25,14 @@
   **go_router** for navigation ·
   **get_it** for DI · **dio** for HTTP (mock `HttpClientAdapter` for the fake API) ·
   **dartz** `Either` for typed errors ·
-  `flutter_secure_storage` for tokens ·
   **Hive CE** for local cache / persisted read flags ·
   **easy_localization** (en + bn). See ADR `docs/decisions/0003-align-stack-to-assessment-brief.md`
   — the code is still mid-migration from the kit defaults (`project-conventions` §10).
 - **Where things live:**
-  - `lib/core/` — shared infrastructure: `network/` (one Dio, interceptors, token refresh),
-    `error/` (Failure + `guard`), `config/` (environments, logger), `di/` (get_it), `storage/`,
-    `paging/`, `theme/`, `constants/`, `widgets/` (AppButton & co.), `services/`, `utils/`.
+  - `lib/core/` — shared infrastructure, trimmed to the brief (ADR 0004 — no auth, no paging):
+    `network/` (one Dio, connectivity + logging interceptors), `error/` (Failure + `guard`),
+    `config/` (environments, logger), `di/` (get_it), `storage/`, `base/`, `theme/`, `constants/`,
+    `widgets/` (AppButton, AppSnackbar, OfflineBanner), `usecases/`, `utils/extensions.dart`.
   - `lib/features/<feature>/{data,domain,presentation,di}` — one folder per feature. Larger ones
     split into sub-features with a `shared/` folder. `features/example/` is the reference.
   - `lib/app/` — root widget (`app.dart`), startup order (`bootstrap.dart`), the ONE router
@@ -166,8 +166,9 @@ Skills are **durable method/target**, not point-in-time status (that goes in ses
 - **Commits:** small and focused, when asked. Never change git identity via `-c` overrides.
 - **Shared files** (`CLAUDE.md`, `.claude/settings.json`, `.claude/scripts/*`, `.claude/skills/*`,
   `docs/*`) change via PR/review. Per-person session files need no review.
-- **Committed even if `.claude/` is gitignored:** the kit's shared `.claude/` files are force-tracked
-  (see `.gitignore`); per-developer `*.local` files stay ignored.
+- **Local-only for the assessment submission:** `CLAUDE.md`, `AGENTS.md`, `.claude/`, the kit setup
+  docs, `.kit/`, the doc templates and `instruction/` (the brief) are **gitignored and untracked**
+  (see the end of `.gitignore`). Don't re-add them. `docs/` (ADRs, BRDs, `ai-prompts.md`) is submitted.
 - **Secrets:** never commit or print keys/tokens/credentials. Select environment by build flavor, not
   a hard-coded line.
 - **Local overrides:** machine-specific settings in gitignored `.claude/settings.local.json` /

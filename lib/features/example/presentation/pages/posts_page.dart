@@ -3,19 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/app_providers.dart';
 import '../../../../app/router.dart';
-import '../../../../core/paging/paging_list_view.dart';
-import '../../domain/entities/post.dart';
+import '../../../../core/error/failures.dart';
 import '../providers/posts_provider.dart';
 import '../widgets/post_tile.dart';
 
-/// Example list screen: [postsProvider] (a PagingNotifier fed by GetPosts).
+/// Example list screen: [postsProvider] (a FutureProvider fed by GetPosts).
 class PostsPage extends ConsumerWidget {
   const PostsPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(postsProvider);
-    final notifier = ref.read(postsProvider.notifier);
+    final posts = ref.watch(postsProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('10MS Notice'),
@@ -27,14 +25,29 @@ class PostsPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: PagingListView<Post>(
-        state: state,
-        onLoadMore: notifier.loadNextPage,
-        onRefresh: notifier.refresh,
-        separator: const Divider(height: 1),
-        itemBuilder: (context, post, _) => PostTile(
-          post: post,
-          onTap: () => AppNavigation.openPostDetail(context, post),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(postsProvider.future),
+        child: posts.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => ListView(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  error is Failure ? error.message : 'Something went wrong.',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          ),
+          data: (items) => ListView.separated(
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, i) => PostTile(
+              post: items[i],
+              onTap: () => AppNavigation.openPostDetail(context, items[i]),
+            ),
+          ),
         ),
       ),
     );

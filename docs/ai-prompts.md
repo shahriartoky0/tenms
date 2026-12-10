@@ -30,3 +30,21 @@ Tool: Claude Code (Claude Opus 5.5). Developer: TaghyeerShahriarToky (`shahriart
 - Stack conflict: **Follow the brief** (riverpod_annotation codegen, freezed, easy_localization).
 - Mock delay: **5 s, one constant**.
 - Plan approved (finish T3–T8 aligned to the brief).
+
+### 5
+> restarted, identity block shows file — tick T8
+
+### 6
+> Remove any unncessary files and keep the instruction in gitignore as this is an assessment to be submitted
+
+- Kit / AI-tooling files: **Untrack + gitignore** (kept on disk).
+- docs/: **Keep, drop templates**.
+- Unused starter code: **Remove while building notices**.
+- Plan approved.
+
+### 7
+> Fix the core , remove the unnecessary widgets that are not needed on the project follwoing (@instruction/assessment)
+
+- Scope: **Foreign files + unused kit** (remove copied-in onesapp files and the auth/paging/unused
+  widgets the brief doesn't need).
+- Plan approved.
