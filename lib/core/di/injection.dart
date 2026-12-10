@@ -8,14 +8,12 @@ import '../network/connectivity_service.dart';
 import '../network/dio_client.dart';
 import '../storage/app_local_cache.dart';
 import '../storage/local_cache.dart';
-import 'package:tenms/features/example/di/dependencies.dart';
 
 // kit:feature-imports
 
 /// The service locator. Data-layer objects (Dio, datasources, repositories,
-/// use cases) are registered here; presentation controllers are created where
-/// they are used (BlocProvider / provider / Riverpod provider) and pull their
-/// use cases from [sl].
+/// use cases) are registered here; Riverpod providers pull their use cases
+/// from [sl].
 final sl = GetIt.instance;
 
 /// Registers core first, then every feature. Order matters only in that
@@ -35,6 +33,5 @@ Future<void> configureDependencies(AppEnvironment env) async {
   sl.registerSingleton<LocalCache>(cache);
 
   // ── features ──────────────────────────────────────────────────────────────
-  setupExampleDependencies();
   // kit:feature-setup
 }

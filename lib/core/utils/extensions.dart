@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../theme/app_palette.dart';
+
 extension BuildContextX on BuildContext {
   ThemeData get theme => Theme.of(this);
   TextTheme get textTheme => Theme.of(this).textTheme;
   ColorScheme get colors => Theme.of(this).colorScheme;
+
+  /// Figma colours ColorScheme has no slot for (registered by AppTheme).
+  AppPalette get palette => Theme.of(this).extension<AppPalette>()!;
   Size get screenSize => MediaQuery.sizeOf(this);
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   void unfocus() => FocusScope.of(this).unfocus();

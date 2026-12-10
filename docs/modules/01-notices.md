@@ -55,32 +55,50 @@ save must roll back kindly so the student never sees a wrong or broken state.
 ## 5. Current state
 - **Built & working:** nothing feature-specific. Reusable foundations exist: one Dio
   (`lib/core/network/dio_client.dart`), `BaseRemoteDataSource.callApi` / `parse`, `guard()` +
-  `Failure`, `LocalCache` (Hive), theme light/dark, `AppSnackbar`, `OfflineBanner`. Core trimmed to the brief (ADR 0004): no
+  `Failure`, `LocalCache` (Hive), theme light/dark built from the Figma tokens (ADR 0005: `AppTheme`,
+  `AppPalette` via `context.palette`, Lexend/Inter/Noto Bengali bundled), and Figma-styled widgets in
+  `lib/core/widgets/` for every element of the screen (header, buttons, filter chips + count badge,
+  expandable list card, icon tile, "New" label, attachment chip, skeleton list, empty/error state view,
+  Retry toast), `OfflineBanner`. Core trimmed to the brief (ADR 0004): no
   auth/token stack, no paging, foreign copied-in files removed; `flutter analyze` clean.
-- **Partial / needs rework:** stack migration per ADR 0003 (codegen providers, freezed,
-  easy_localization replacing gen-l10n) — see `project-conventions` §10.
+- **Presentation built (static UI):** `features/notices/presentation/` — `NoticesPage` is the home
+  route, built from the Figma frames on the core widgets: header with বাং/EN toggle + Mark all read,
+  All/Unread/Exams/Classes/General chips with a Bangla-digit unread badge, expandable cards ("New"
+  label + tinted tile; open card keeps full strength), attachment chip (`url_launcher`, toast on
+  failure), swipe read/unread with Undo toast, pull to refresh, loading skeleton, empty, caught-up and
+  error views. Relative time labels (`NoticeTimeLabel`). en + bn via easy_localization
+  (`assets/translations/`). Checked against Figma light/dark renders. Tests: time label, filter,
+  page flows (46 tests total pass).
+- **Partial / needs rework:** the page runs on **local `State` over sample data** — no providers,
+  no optimistic save/rollback, no persistence. Remaining stack migration per ADR 0003 (codegen
+  providers, freezed) — see `project-conventions` §10. gen-l10n is gone; `features/example/` deleted.
 - **Broken / risky:** none.
-- **Fake / placeholder:** `features/example/` (posts from jsonplaceholder) is the current home route —
-  replace with the notices screen.
+- **Fake / placeholder:** `presentation/sample/sample_notices.dart` (12 temporary notices) and the
+  `NoticeItem` view model's local mutations — replaced when data/domain land. The debug "fail next
+  save" footer from Figma is not built (it is a data-layer switch).
 
 ## 6. What's still needed (prioritized)
-- [ ] Add deps (riverpod_annotation/generator, freezed, json_serializable, build_runner,
-      easy_localization); wire EasyLocalization; remove gen-l10n.
+- [x] Add deps (riverpod_annotation/generator, freezed, json_serializable, build_runner,
+      easy_localization, url_launcher); wire EasyLocalization; remove gen-l10n.
 - [ ] Mock data asset (12 notices, en + bn) + `MockNoticesAdapter` (4 endpoints, in-memory read flags,
       `kMockLatency = 5 s`, fail-next-load/save debug switch).
 - [ ] Domain: `Notice` entity (freezed), `NoticesRepository`, use cases (get, mark read, mark all read).
 - [ ] Data: model + datasource + repository impl with persisted read flags (`LocalCache`).
-- [ ] Presentation: codegen notifier with optimistic updates, rollback, in-flight guard; filter chips,
-      badge, expandable card, skeleton / empty / caught-up / error views, pull to refresh, snackbar Retry.
-- [ ] Point the router home at the notices screen; retire the example route.
-- [ ] en/bn translations, theme palette, light/dark check.
+- [x] Presentation widgets: filter chips, badge, expandable card, skeleton / empty / caught-up / error
+      views, pull to refresh (static, on sample data).
+- [ ] Presentation state: codegen notifier replacing the page's local `State` — optimistic updates,
+      rollback with "Couldn't mark as read" + RETRY toast, in-flight guard; delete `sample/`.
+- [x] Point the router home at the notices screen; retire the example route.
+- [x] Theme palette + type scale from Figma, light and dark (ADR 0005).
+- [x] en/bn translations; light/dark check of the built screens against Figma renders.
 - [ ] Tests: repository (persist/merge), notifier (optimistic + rollback + double tap), mock adapter.
 - [ ] README (run, decisions, cuts, next steps, link to `docs/ai-prompts.md`), screenshots, 30 s recording.
-- [ ] Bonus, only if time: category chips, swipe with undo, attachment chip.
+- [x] Bonus UI: category chips, swipe with undo, attachment chip (wire to real state with the notifier).
+- [ ] Debug footer "Fail next save" (with the mock adapter).
 
 ## 7. Open questions / decisions to make
-- Relative time labels ("2 h ago", "Yesterday") vs the sample's time-only `published_at` — see
-  `00-product-overview.md` §7.
+- ~~Relative time labels vs time-only `published_at`~~ — decided: relative labels ("2 h ago",
+  "Yesterday", weekday, then date); the mock data must carry full timestamps.
 - Where to expose the debug "fail next" switch (debug-only menu vs long-press on the title).
 
 ## 8. Alignment check

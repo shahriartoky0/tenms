@@ -26,23 +26,26 @@ lib/
     base/                        base_remote_datasource.dart
     storage/                     local_cache.dart (interface) + app_local_cache.dart (hive)
     theme/ constants/
-    widgets/                     app_button.dart, app_snackbar.dart, offline_banner.dart
+    widgets/                     Figma-styled building blocks (see §8): app_button, app_screen_header,
+                                 app_filter_chip, app_count_badge, app_icon_tile, app_list_card,
+                                 app_status_label, app_icon_chip, app_skeleton, app_state_view,
+                                 app_snackbar, offline_banner
     utils/extensions.dart        BuildContext / String / DateTime helpers
   (No auth/token stack, no paging, no services/ — removed per ADR 0004; don't re-add without an ADR.)
   features/<feature>/
     data/{datasources,models,repositories}
     domain/{entities,repositories,usecases}
-    presentation/{pages,widgets,providers}
+    presentation/{pages,widgets,providers,models,formatters}
     di/dependencies.dart         setup<Feature>Dependencies()
 ```
 - Folder and file names are `snake_case`. One feature per folder; a big feature splits into
   sub-features plus a `shared/` folder, each with the same four layers.
 - New feature: run `dart run bin/create_app.dart feature <name> -C <path to this app>` **from a
   flutter-starter-kit checkout** (the tool is not vendored into this repo; it reads `.kit/kit.yaml` and
-  wires DI via the `// kit:feature-*` markers), or copy `features/example/` by hand.
-- `features/example/` (posts, against jsonplaceholder) is the **reference implementation only** — not
-  product. When the first real feature lands, point `AppRoutes.home` at it; delete `example/` (its route,
-  DI call and folder) once nobody needs it as a reference.
+  wires DI via the `// kit:feature-*` markers), or mirror `features/notices/` by hand.
+- `features/notices/` is the one feature and the home route (`features/example/` was deleted). Its
+  `presentation/` also holds `models/` (view models, filter logic), `formatters/` and a temporary
+  `sample/` — see §10.
 
 ## 2. State management — riverpod (codegen)
 - Riverpod 3 with **`riverpod_annotation` codegen**: `@riverpod class Notices extends _$Notices`
@@ -117,11 +120,33 @@ lib/
   environment changed since last launch** → `runApp`. Keep that guard when adding startup work.
 - Strings: **easy_localization**, `assets/translations/en.json` + `bn.json`, used as
   `'notices.title'.tr()` / `context.tr(...)`. **No hard-coded user-facing text.** Notice content is
-  bilingual in the data (`title_en`/`title_bn`); pick by `context.locale`. (gen-l10n is being
-  removed — §10.)
+  bilingual in the data (`title_en`/`title_bn`); pick by `context.locale`. Numbers and dates via
+  `intl` with `context.locale.toLanguageTag()` (Bangla digits in `bn`). gen-l10n is removed — don't
+  re-add it.
 - Theme: colours and spacing **only from the theme** (`core/theme`, `core/constants/app_values.dart`)
-  — no literal `Color(...)`/magic paddings in widgets. Light **and** dark. Brief palette: primary
-  `#0891B2`, surface tint `#E6F6FA`, ink `#0F2530`, error `#E5484D`.
+  — no literal `Color(...)`/magic paddings in widgets. Light **and** dark. Brand colours from the
+  brief (primary `#0891B2`, error `#E5484D`); every other token from the Figma file (ADR 0005).
+  Colours: `context.colors` (ColorScheme) or `context.palette` (`AppPalette` extension: read card,
+  meta text, border, skeleton, toast). Type: `context.textTheme` — Lexend headings
+  (`headlineMedium` 28 title, `titleLarge` 22 state heading, `titleMedium` 16 card title), Inter body
+  and labels, Noto Sans Bengali fallback; extras `AppTextStyles.debugLabel` / `.toastAction`.
+  Sizes: `AppSpacing`, `AppRadius` (6/12/16/pill), `AppSizes`, `AppShadows.toast`.
+- Widgets: **build screens from `core/widgets/`**, not raw Material buttons/chips/cards. One button:
+  `AppButton` with `PrimaryButtonVariant` (Retry), `TertiaryButtonVariant` (Mark all read),
+  `MutedButtonVariant` (বাং / debug toggles). Filters `AppFilterChip` (+ `AppCountBadge`); list item
+  `AppListCard` (generic — pass an `AppStatusLabel` as `trailing` so unread isn't colour-only);
+  loading `AppSkeletonList`; empty/error `AppStateView`; failure toast
+  `AppSnackbar.error(msg, actionLabel:, onAction:)`; undoable confirmations
+  `AppSnackbar.info(msg, actionLabel:, onAction:)`. Count badges take a pre-formatted label.
+  `AppButton` hugs its label unless `fullWidth`/`width` is set. Widgets hold no user text — pass
+  translated strings.
+- Brand / assets: asset paths only via `core/constants/app_assets.dart` (`AppAssets.appLogo`); show the
+  logo with `AppLogo(size:)` (e.g. `AppScreenHeader(leading: AppLogo(size: 32))`). Launcher icons and
+  native splash are **generated** from `assets/images/app_logo.jpeg` by the `flutter_launcher_icons` /
+  `flutter_native_splash` blocks in `pubspec.yaml` — rerun `dart run flutter_launcher_icons` and
+  `dart run flutter_native_splash:create`; never hand-edit `mipmap-*`, `AppIcon.appiconset` or launch files.
+  The launcher generator rewrites `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` in
+  `project.pbxproj` — revert that hunk after regenerating.
 
 ## 9. Naming, style, tests
 - Classes `PascalCase`, files `snake_case.dart`, one public widget per file.
@@ -136,13 +161,16 @@ lib/
 When you accept debt (a second router, a raw `double` for money, a direct `Dio()`), record it here with
 the migration direction, and add an ADR.
 
-- **Kit defaults not yet migrated to the brief's stack (ADR 0003).** Existing code uses hand-written
-  `NotifierProvider`s (`lib/core/theme/theme_mode_notifier.dart`, and the example feature's
-  hand-written `FutureProvider` in `posts_provider.dart`), `equatable` (`lib/core/error/failures.dart`, example
-  entities) and **gen-l10n** (`l10n.yaml`, `lib/l10n/`, `AppLocalizations` in `lib/app/app.dart`).
-  *Direction:* new code follows §2/§2b/§8 only; the notices build adds easy_localization and **removes
-  gen-l10n entirely** (one localization system), and converts touched providers to codegen. `Failure`
-  may stay on `equatable` until it is next changed.
+- **Kit defaults not yet migrated to the brief's stack (ADR 0003).** Existing code uses a hand-written
+  `NotifierProvider` (`lib/core/theme/theme_mode_notifier.dart`) and `equatable`
+  (`lib/core/error/failures.dart`). gen-l10n and the example feature are removed (easy_localization is
+  the one localization system). *Direction:* new code follows §2/§2b/§8 only; convert touched
+  providers to codegen. `Failure` may stay on `equatable` until it is next changed.
+- **Notices presentation runs on local state + sample data** (`NoticesPage` `State`,
+  `presentation/sample/sample_notices.dart`, `presentation/models/notice_item.dart`) — built
+  UI-first by request. *Direction:* a codegen notifier replaces the page's `State` and maps the domain
+  `Notice` to `NoticeItem` (or the widgets take the entity); delete `sample/`. Don't add more logic to
+  the page `State`.
 
 ## Review checklist
 - [ ] Code in the right layer; domain has no Flutter/Dio/JSON imports; screens don't import `data/`.

@@ -36,7 +36,11 @@ This is an assessment build: **finishing the core well beats starting everything
   load or save once — no random errors.
 - **Persistence:** read flags in local storage (Hive) — survive restart.
 - **i18n / theming:** easy_localization (en/bn), no hard-coded user text; colours + spacing from the
-  theme; light and dark mode. Palette `#0891B2 #E6F6FA #0F2530 #E5484D`.
+  theme; light and dark mode. Palette `#0891B2 #E6F6FA #0F2530 #E5484D`; all other tokens from the
+  Figma file (ADR 0005).
+- **Brand:** one logo (`assets/images/app_logo.jpeg`) drives the Android/iOS launcher icon (adaptive
+  on Android 8+), the native splash (incl. Android 12 SplashScreen) on teal `#0786A4`, and the in-app
+  `AppLogo` (notices header, not-found page).
 - **Quality bar:** `flutter analyze` clean, formatted, ≥3 meaningful commits.
 
 ## 6. Deliverables (from the brief)

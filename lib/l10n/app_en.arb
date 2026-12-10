@@ -1,8 +1,0 @@
-{
-  "@@locale": "en",
-  "appTitle": "10MS Notice",
-  "@appTitle": { "description": "App name shown in the task switcher" },
-  "tryAgain": "Try again",
-  "pageNotFound": "Page not found",
-  "goHome": "Go home"
-}

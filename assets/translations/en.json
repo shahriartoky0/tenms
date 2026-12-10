@@ -1,0 +1,62 @@
+{
+  "app": {
+    "title": "10MS Notice",
+    "offline": "No internet connection",
+    "switchLanguage": "Switch to Bangla",
+    "languageToggle": "বাং",
+    "notFound": {
+      "title": "Page not found",
+      "message": "This page doesn't exist.",
+      "goHome": "Go home"
+    }
+  },
+  "common": {
+    "retry": "Retry",
+    "retryCaps": "RETRY",
+    "undo": "UNDO"
+  },
+  "notices": {
+    "title": "Notices",
+    "markAllRead": "Mark all read",
+    "new": "New",
+    "viewAttachment": "View attachment",
+    "linkFailed": "Couldn't open the link",
+    "saveFailed": "Couldn't mark as read",
+    "markAllFailed": "Couldn't mark all as read",
+    "markedRead": "Marked as read",
+    "markedUnread": "Marked as unread",
+    "swipeRead": "Mark read",
+    "swipeUnread": "Mark unread",
+    "loading": "Loading notices",
+    "filter": {
+      "all": "All",
+      "unread": "Unread",
+      "exams": "Exams",
+      "classes": "Classes",
+      "general": "General"
+    },
+    "category": {
+      "exams": "Exams",
+      "classes": "Classes",
+      "general": "General"
+    },
+    "empty": {
+      "title": "No notices yet",
+      "message": "New notices from your school show up here"
+    },
+    "caughtUp": {
+      "title": "You're all caught up",
+      "message": "No unread notices right now"
+    },
+    "error": {
+      "title": "Couldn't load notices",
+      "message": "Check your connection and try again."
+    },
+    "time": {
+      "justNow": "Just now",
+      "minutesAgo": "{} min ago",
+      "hoursAgo": "{} h ago",
+      "yesterday": "Yesterday"
+    }
+  }
+}

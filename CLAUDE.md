@@ -17,8 +17,8 @@
   (not by colour alone); tapping one expands it in place and marks it read optimistically, rolling
   back kindly if the save fails. **Source of truth: `instruction/assessment-brief.pdf`** (the assessment
   brief — scope, wireframes, mock API contract, mock data, deliverables).
-- **Status:** mock data only — no real backend, no auth. The notices feature is not built yet;
-  `features/example/` is the starter-kit reference. Backend URLs in `AppEnvironment` are placeholders.
+- **Status:** mock data only — no real backend, no auth. The notices **presentation layer** is built
+  (static UI on temporary sample data in `presentation/sample/`); data/domain/providers are next. Backend URLs in `AppEnvironment` are placeholders.
 - **Stack:** Flutter (Dart SDK `^3.8.0`, latest stable) ·
   **Riverpod with `riverpod_annotation` codegen** for state ·
   **freezed** (+ `json_serializable`) models · `build_runner` ·
@@ -34,7 +34,7 @@
     `config/` (environments, logger), `di/` (get_it), `storage/`, `base/`, `theme/`, `constants/`,
     `widgets/` (AppButton, AppSnackbar, OfflineBanner), `usecases/`, `utils/extensions.dart`.
   - `lib/features/<feature>/{data,domain,presentation,di}` — one folder per feature. Larger ones
-    split into sub-features with a `shared/` folder. `features/example/` is the reference.
+    split into sub-features with a `shared/` folder. `features/notices/` is the one feature.
   - `lib/app/` — root widget (`app.dart`), startup order (`bootstrap.dart`), the ONE router
     (`router.dart`), app-wide providers (`app_providers.dart`).
   - Entrypoints: `lib/main.dart`

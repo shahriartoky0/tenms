@@ -48,3 +48,59 @@ Tool: Claude Code (Claude Opus 5.5). Developer: TaghyeerShahriarToky (`shahriart
 - Scope: **Foreign files + unused kit** (remove copied-in onesapp files and the auth/paging/unused
   widgets the brief doesn't need).
 - Plan approved.
+
+### 8
+> Set up Plumb (https://github.com/tathagat22/plumb-mcp), the Figma MCP server, for this project. Follow these steps in order and tell me what you did at each one.
+> 1. Check prerequisites: Node 20+ (`node -v`) and npm. If Node is older than 20, stop and tell me how to upgrade.
+> 2. Install Plumb globally: `npm install -g plumb-mcp`.
+> 3. Run `plumb-mcp init` from the project root. It detects Claude Code and writes the MCP config (for Claude Code that's `.mcp.json` here).
+> 4. Show me the Figma plugin manifest path it printed: `echo "$(npm root -g)/plumb-mcp/figma-plugin/manifest.json"`.
+> 5. Stop and tell me to sideload the plugin in Figma desktop: Plugins → Development → Import plugin from manifest…, then run Plumb and click “Pair with Plumb”.
+> 6. After I restart Claude Code and pair, call `plumb_status`. Success means `connected: true` with a screen count. Then call `plumb_outline` and list my screens.
+
+### 9
+> yes, add .mcp.json to gitignore
+
+### 10
+> plumb_status
+
+### 11
+> paired now, check plumb_status again
+
+### 12
+> Use plumb_outline to see the screens. Then, extract the global design tokens (colors, fonts, text styles, spacing) from the Figma file. Generate a lib/core/theme/ for ThemeData setup and  constants/apptextstyles that perfectly matches Figma. Do not build any UI screens yet.
+
+- Palette conflict (Figma vs brief): **Brief palette wins** (primary `#0891B2`, error `#E5484D`).
+- Fonts: **Lexend + Noto Bengali** bundled.
+- Contrast (`#0891B2` vs white ≈ 3.7:1): **Pure brief, accept contrast**.
+- Plan approved.
+
+### 13
+> Looking at the Figma screens, identify the reusable UI elements (e.g., primary buttons, text fields, app bars, cards). Extract them using plumb_node and build them as reusable Flutter Widgets in a lib/core/widgets/ folder. Use the ThemeData we just created.
+
+- Notice card: **Generic card in core** (`AppListCard`).
+- Buttons: **Restyle AppButton** (no second button system).
+- Plan approved.
+
+### 14
+> Now using plumb build the screens properly .. make sure the project architecture is properly maintained
+
+- Time labels: **Full timestamps, relative** ("2 h ago", "Yesterday").
+- Bonuses: **Category chips + Attachment chip + Swipe read/unread + undo**.
+- Debug footer: **Footer, always shown** (later deferred — it belongs to the data layer).
+
+### 15
+> No data layer work needs to done only the presentation layer for now
+
+- Scope: **Static UI only, no domain** (sample data in presentation).
+- **Revert the data-side edits**.
+- Plan approved.
+
+### 16
+> i added an image in images/app_logo .. use this as app logo throughout the app ( handling both ios and andriod )
+
+- Plan approved (launcher icons + native splash via generators, `AppLogo` widget in header + not-found page).
+### 17
+> *(pasted Gradle output)* `android/app/build.gradle.kts:8:21: Unresolved reference 'util'` … `Unresolved reference 'load'` … `Unresolved reference 'getProperty'` … BUILD FAILED in 3s
+
+- Fixed directly (pasted build error, no plan needed).

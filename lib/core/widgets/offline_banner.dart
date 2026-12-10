@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../constants/app_colors.dart';
 import '../constants/app_text_styles.dart';
 import '../network/connectivity_service.dart';
 
@@ -10,16 +9,19 @@ import '../network/connectivity_service.dart';
 /// device is offline. Requests made meanwhile wait and replay automatically
 /// (ConnectivityInterceptor), so the user never has to "try again".
 ///
-/// Replaces OneChat's GetX-based overlay. Wrap it around the app in
-/// `MaterialApp.builder`.
+/// Wrap it around the app in `MaterialApp.builder`.
 class OfflineBanner extends StatefulWidget {
   const OfflineBanner({
     super.key,
     required this.connectivity,
+    required this.message,
     required this.child,
   });
 
   final ConnectivityService connectivity;
+
+  /// Translated "No internet connection" text.
+  final String message;
   final Widget child;
 
   @override
@@ -57,22 +59,22 @@ class _OfflineBannerState extends State<OfflineBanner> {
           left: 0,
           right: 0,
           child: Material(
-            color: AppColors.error,
+            color: Theme.of(context).colorScheme.error,
             child: Padding(
               padding: EdgeInsets.fromLTRB(16, top + 8, 16, 8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.wifi_off_rounded,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onError,
                     size: 18,
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'No internet connection',
+                    widget.message,
                     style: AppTextStyles.labelMedium.copyWith(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onError,
                     ),
                   ),
                 ],

@@ -64,3 +64,4 @@ app.*.map.json
 /.claude/
 /docs/decisions/0000-adr-template.md
 /docs/modules/_TEMPLATE.md
+/.mcp.json

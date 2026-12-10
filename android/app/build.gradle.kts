@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -5,7 +7,7 @@ plugins {
 }
 
 // starter-kit: environment.properties — written by scripts/switch-to-<env>.sh
-val envProps = java.util.Properties().apply {
+val envProps = Properties().apply {
     val f = rootProject.file("environment.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
