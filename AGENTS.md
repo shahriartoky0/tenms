@@ -14,8 +14,10 @@ this file is the short, tool-agnostic version for agents that read `AGENTS.md`.
 ## Sessions — per-person, conflict-free
 - Log work to `.claude/sessions/<DEV_SLUG>/<DD-Mon-YYYY>.md`. **Only your developer's folder.**
 - Log a prompt **only if it changed the repo** (edits, new files, decisions, commits). Skip questions.
-- Entry format and start/complete workflow: see `CLAUDE.md` §2.
+- Entry format: see `CLAUDE.md` §5; session-start routine: §2.
 - Never write to another developer's session folder. Logs are append-only.
+- **Also** append *every* user prompt verbatim to `docs/ai-prompts.md` (assessment deliverable — see
+  `CLAUDE.md` §8).
 
 ## How to work on a task (operating principles)
 - Don't act blindly: **discuss first**, restate the request, surface constraints.
@@ -23,7 +25,7 @@ this file is the short, tool-agnostic version for agents that read `AGENTS.md`.
 - **Ask clarifying questions** when ambiguous. Be precise; ground answers in `file:line`.
 - **Re-verify** the change doesn't break project principles/conventions, an existing feature, or create
   conflicts — a *new* duplicate source of truth, money as `double` in new code, secrets, or BRD
-  misalignment. Pre-existing debt is catalogued in `project-conventions` §9: don't add to it, don't
+  misalignment. Pre-existing debt is catalogued in `project-conventions` §10: don't add to it, don't
   re-flag it. If the change might conflict, stop and flag it.
 - **Close the loop:** after finishing, update every artifact the change touches — session log, module
   BRD (current state / what's needed), feature docs, ADRs, skills/conventions, and any index/README —

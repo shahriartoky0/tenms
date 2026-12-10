@@ -24,10 +24,11 @@ patterns; concrete library choices live in `project-conventions`.
 ## 2. Data loading & memory
 - **Paginate** large collections (cursor/offset); load on demand, show skeletons, and cancel
   in-flight work on dispose.
-- **Use the shared paging stack** — `lib/core/paging/` (`paging_bloc`/`paging_event`/`paging_state`)
-  and `core/base/paging_view.dart`, already used across ~25 files. Don't hand-roll another
-  scroll-listener + page-counter for a new list.
-- Loading placeholders use `shimmer`; keep them consistent with existing screens.
+- **Use the shared paging stack** for paged lists — `lib/core/paging/` (`paging_state.dart`,
+  `paging_notifier.dart`, `paging_list_view.dart`). Don't hand-roll another scroll-listener +
+  page-counter. (A small fixed list, like the 12 notices, doesn't need paging.)
+- Loading placeholders are **skeletons** shaped like the real rows (the brief requires them); build
+  them from theme colours and reuse one skeleton widget across screens.
 - Dispose controllers, streams, and subscriptions; avoid retaining large objects/images. Cap image
   cache and downscale to display size.
 - **Provide state lazily** at the route/subtree that needs it — don't eagerly construct every
@@ -40,13 +41,14 @@ patterns; concrete library choices live in `project-conventions`.
 - React to connectivity changes; never block the UI on a dead network — degrade gracefully.
 
 **In this project:**
-- Caching is **Hive** (~11 call sites). The established pattern is: bloc loads from cache first,
-  emits, *then* fetches from the API and reconciles.
-- **Cache keys include the page number.** Never mix pages under one key, and never reuse a key across
-  filter types — that's how stale/duplicated lists appear.
-- Connectivity changes go through `lib/core/network/connectivity_handler.dart`; don't add a second
-  connectivity listener.
-- Remote images use `cached_network_image` — keep it, don't hand-roll `Image.network` caching.
+- Caching is **Hive CE** behind `LocalCache` (`lib/core/storage/`). The reference pattern is
+  `features/example/data/repositories/post_repository_impl.dart`: network first, cache page 1, serve
+  the cache on a connectivity failure.
+- **Cache keys include the page number and the filter.** Never mix pages or filters under one key —
+  that's how stale/duplicated lists appear.
+- Connectivity goes through the one `ConnectivityService` (`lib/core/network/connectivity_service.dart`)
+  and `ConnectivityInterceptor`; don't add a second connectivity listener.
+- If remote images are added, use one caching image package app-wide; don't hand-roll caching.
 - There is **no write outbox yet**; writes are online-only. Building one is a real project, not a
   drive-by — propose it rather than half-adding it.
 
@@ -67,8 +69,8 @@ patterns; concrete library choices live in `project-conventions`.
 - Keep features **independent** (see `flutter-architecture`) so teams work in parallel without
   collisions; cross-feature contact is via `core`/domain interfaces only.
 - Prefer many small, focused units over god-files; extract shared UI/logic into `core`.
-- **Observe production:** crash reporting on, key funnels (auth/trade/withdrawal) instrumented,
-  structured logs — you can't scale what you can't see.
+- **Observe production:** crash reporting on, key funnels (e.g. notice opened → marked read, save
+  failures/rollbacks) instrumented, structured logs — you can't scale what you can't see.
 
 ## Review checklist
 - [ ] Minimal rebuild scope; `const` used; no work in `build()`.

@@ -16,7 +16,7 @@ the right context before building in a module.
 
 | BRD | Module | Code | State at last review |
 |---|---|---|---|
-| ‹`01-<module>.md`› | ‹Module› | `features/<module>/` | ‹Live / in progress / planned› |
+| `01-notices.md` | Notices (single screen) | `features/notices/` | Planned (not started) |
 
 Add a row per BRD as you create them from `_TEMPLATE.md`.
 
