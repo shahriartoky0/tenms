@@ -225,3 +225,14 @@ Tool: Claude Code (Claude Opus 5.5). Developer: TaghyeerShahriarToky (`shahriart
 > The first header everything should be lined in one row ( Adjust the sizing ).. in bengali it does stay in one row but in english it comes to second line
 
 - Plan approved.
+
+### 39
+> The appshots contains the screenshots and recording link them up and make fully ready . I will just merge it to the master
+
+- Plan approved: README gallery and recording link; launcher screenshot removed; local-only files untracked; committed and pushed to `improvements`.
+
+### 40
+> which artifact key of claude was included that went wrong ? how did it happen
+
+### 41
+> give me the link

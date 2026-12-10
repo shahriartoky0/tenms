@@ -7,9 +7,35 @@ If saving fails, the notice goes back to unread and a toast offers **RETRY**.
 Built with Flutter against a **mock API**. There is no backend and no login.
 
 - **AI prompt log:** [`docs/ai-prompts.md`](docs/ai-prompts.md). It lists every prompt, in order.
-- **Screenshots:** [`appshots/screenshots/light`](appshots/screenshots/light) and
-  [`appshots/screenshots/dark`](appshots/screenshots/dark).
-- **Screen recording (30 s):** [`appshots/recording.mp4`](appshots/recording.mp4).
+- **Screen recording (30 s):** [▶ `appshots/recording.mp4`](appshots/recording.mp4)
+- **Screenshots:** below. The full-size images are in [`appshots/screenshots`](appshots/screenshots).
+
+### Screenshots
+
+**Light**
+
+| Notices list | Loading (skeletons) | Pull to refresh |
+|:---:|:---:|:---:|
+| <img src="appshots/screenshots/light/dashboard.png" width="220" alt=""> | <img src="appshots/screenshots/light/loading_state.png" width="220" alt=""> | <img src="appshots/screenshots/light/refresh.png" width="220" alt=""> |
+| Unread notices: bold title + "New" | First load, 5 s mock delay | App-logo spinner |
+
+| Error | Bangla |
+|:---:|:---:|
+| <img src="appshots/screenshots/light/error_state.png" width="220" alt=""> | <img src="appshots/screenshots/light/localization_bn.png" width="220" alt=""> |
+| Load failed; Retry | Switched in the app (বাং / EN) |
+
+<!-- Add these images once captured, then un-comment:
+| Opened in place | Save failed | Empty | All caught up |
+|:---:|:---:|:---:|:---:|
+| <img src="appshots/screenshots/light/opened.png" width="220" alt=""> | <img src="appshots/screenshots/light/save_failed.png" width="220" alt=""> | <img src="appshots/screenshots/light/empty.png" width="220" alt=""> | <img src="appshots/screenshots/light/caught_up.png" width="220" alt=""> |
+| Tap opens and marks read | Rolled back; RETRY toast | No notices yet | Unread filter, none left |
+-->
+
+**Dark**
+
+| Notices list | Error |
+|:---:|:---:|
+| <img src="appshots/screenshots/dark/dashboard_dark.png" width="220" alt=""> | <img src="appshots/screenshots/dark/error_state_dark.png" width="220" alt=""> |
 
 ---
 
