@@ -12,8 +12,7 @@ Built with Flutter against a **mock API**. There is no backend and no login.
 
 ### Screen recording
 
-<!-- Paste the GitHub user-attachments video link on the next line (its own line, nothing else). -->
-PASTE_VIDEO_LINK_HERE
+https://github.com/user-attachments/assets/b18f1373-8432-4558-9bee-5c2336e68947
 
 ### Screenshots
 
