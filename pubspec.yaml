@@ -49,6 +49,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/mock/
     - assets/translations/
 
   # Fonts are bundled (not fetched at runtime) so text renders the same on

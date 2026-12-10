@@ -1,13 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 
-/// How long ago a notice was published, as a category the UI can word in
-/// any language. Kept free of strings so it is easy to test.
+/// How long ago a notice was published, independent of language.
 sealed class NoticeTimeLabel {
   const NoticeTimeLabel();
 
-  /// Classifies [publishedAt] against [now] (the server's clock once the data
-  /// layer exists).
   factory NoticeTimeLabel.of(DateTime publishedAt, DateTime now) {
     final age = now.difference(publishedAt);
     if (age.inMinutes < 1) return const JustNow();
@@ -23,7 +20,7 @@ sealed class NoticeTimeLabel {
 
   static DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  /// The label in the current locale, with locale digits (Bangla in `bn`).
+  /// The label in the current locale, with locale digits.
   String format(BuildContext context) {
     final locale = context.locale.toLanguageTag();
     String number(int n) => NumberFormat.decimalPattern(locale).format(n);

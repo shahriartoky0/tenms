@@ -17,8 +17,9 @@
   (not by colour alone); tapping one expands it in place and marks it read optimistically, rolling
   back kindly if the save fails. **Source of truth: `instruction/assessment-brief.pdf`** (the assessment
   brief — scope, wireframes, mock API contract, mock data, deliverables).
-- **Status:** mock data only — no real backend, no auth. The notices **presentation layer** is built
-  (static UI on temporary sample data in `presentation/sample/`); data/domain/providers are next. Backend URLs in `AppEnvironment` are placeholders.
+- **Status:** mock data only — no real backend, no auth. The notices feature is built end to end:
+  mock Dio adapter (`assets/mock/notices.json`, 5 s) → data → domain → `@riverpod NoticesController`
+  → page (ADR 0006). Every environment uses the mock (`useMockApi`); hosts are `.invalid` placeholders.
 - **Stack:** Flutter (Dart SDK `^3.8.0`, latest stable) ·
   **Riverpod with `riverpod_annotation` codegen** for state ·
   **freezed** (+ `json_serializable`) models · `build_runner` ·
@@ -168,7 +169,7 @@ Skills are **durable method/target**, not point-in-time status (that goes in ses
   `docs/*`) change via PR/review. Per-person session files need no review.
 - **Local-only for the assessment submission:** `CLAUDE.md`, `AGENTS.md`, `.claude/`, the kit setup
   docs, `.kit/`, the doc templates and `instruction/` (the brief) are **gitignored and untracked**
-  (see the end of `.gitignore`). Don't re-add them. `docs/` (ADRs, BRDs, `ai-prompts.md`) is submitted.
+  (see the end of `.gitignore`). Don't re-add them. `docs/` is local-only too, except `docs/ai-prompts.md` (a required deliverable), which is submitted.
 - **Secrets:** never commit or print keys/tokens/credentials. Select environment by build flavor, not
   a hard-coded line.
 - **Local overrides:** machine-specific settings in gitignored `.claude/settings.local.json` /

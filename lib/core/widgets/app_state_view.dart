@@ -6,9 +6,7 @@ import '../utils/extensions.dart';
 /// Which disc colour an [AppStateView] uses.
 enum AppStateTone { neutral, error }
 
-/// Centered empty / error state (Figma "Notices — Empty" / "— Error"):
-/// a 96 px disc with an illustration, a heading, a short message and an
-/// optional action (e.g. a primary "Retry" [AppButton]).
+/// Centered empty / error state with an optional [action].
 class AppStateView extends StatelessWidget {
   const AppStateView({
     required this.illustration,

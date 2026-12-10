@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_values.dart';
 import '../utils/extensions.dart';
 
-/// 44×44 rounded square behind a list item's icon (Figma "Background" in
-/// the notice cards). [emphasized] uses the tinted container colour (unread);
-/// otherwise the muted tile colour (read).
+/// Rounded square behind a list item's icon; tinted when [emphasized].
 class AppIconTile extends StatelessWidget {
   const AppIconTile({required this.child, super.key, this.emphasized = true});
 

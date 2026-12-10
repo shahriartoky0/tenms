@@ -3,14 +3,10 @@ import 'package:flutter/material.dart';
 import '../constants/app_values.dart';
 import '../utils/extensions.dart';
 
-/// Tappable card that expands in place (Figma card-notice-unread / -read /
-/// -expanded). Knows nothing about notices — callers fill the slots.
+/// Tappable card that expands in place to show [body].
 ///
-/// * [emphasized] (unread): title in the main text colour, surface fill.
-///   Otherwise (read): title in the secondary colour, dimmer fill in dark.
-///   Pair it with a text [trailing] (e.g. "New") so the state isn't shown by
-///   colour alone.
-/// * [expanded]: 1 px primary border and [body] revealed under a divider.
+/// [emphasized] gives the full-strength look; pair it with a text [trailing]
+/// so the state isn't shown by colour alone.
 class AppListCard extends StatelessWidget {
   const AppListCard({
     required this.leading,

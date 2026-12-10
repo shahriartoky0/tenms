@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/app_skeleton.dart';
 
-/// Five skeleton rows while notices load (Figma "Notices — Loading").
+/// Skeleton rows while notices load.
 class NoticesLoadingView extends StatelessWidget {
   const NoticesLoadingView({super.key});
 

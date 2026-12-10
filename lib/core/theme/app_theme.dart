@@ -5,9 +5,8 @@ import '../constants/app_text_styles.dart';
 import '../constants/app_values.dart';
 import 'app_palette.dart';
 
-/// Light and dark [ThemeData] built from the Figma tokens in core/constants
-/// (brand colours from the brief — ADR 0005). The [ColorScheme] is explicit,
-/// not `fromSeed`, so every role is exactly the Figma value.
+/// Light and dark [ThemeData]. The [ColorScheme] is explicit, not `fromSeed`,
+/// so every role is exactly the design token (ADR 0005).
 abstract final class AppTheme {
   static ThemeData get light => _build(
     scheme: const ColorScheme(

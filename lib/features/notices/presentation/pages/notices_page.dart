@@ -1,105 +1,110 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_values.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../domain/entities/notice.dart';
 import '../models/notice_filter.dart';
-import '../models/notice_item.dart';
-import '../sample/sample_notices.dart';
+import '../providers/mock_failure_switch_provider.dart';
+import '../providers/notices_controller.dart';
 import '../widgets/notice_filter_bar.dart';
+import '../widgets/notices_debug_footer.dart';
 import '../widgets/notices_empty_view.dart';
 import '../widgets/notices_error_view.dart';
 import '../widgets/notices_header.dart';
 import '../widgets/notices_list.dart';
 import '../widgets/notices_loading_view.dart';
 
-/// Which top-level state the screen is in.
-enum NoticesStatus { loading, error, ready }
-
 /// The one screen: notices with filters, open-in-place, mark read.
 ///
-/// PRESENTATION ONLY for now: the screen runs on [sampleNotices] and keeps
-/// its state locally. When the data/domain layers land, a Riverpod provider
-/// replaces this State (load, optimistic save + rollback, persistence); the
-/// widgets below already take plain data + callbacks so they don't change.
-class NoticesPage extends StatefulWidget {
-  const NoticesPage({
-    super.key,
-    this.status = NoticesStatus.ready,
-    this.initialNotices,
-    this.now,
-  });
-
-  /// Starting state — lets tests and screenshots show loading / error.
-  final NoticesStatus status;
-
-  /// Overrides the sample list (e.g. `[]` for the empty state).
-  final List<NoticeItem>? initialNotices;
-
-  /// Fixed clock for tests; defaults to `DateTime.now()`.
-  final DateTime? now;
+/// Data and saves come from [noticesControllerProvider]; this widget keeps
+/// only view state (selected filter, open card) and turns a failed save into
+/// the "Couldn't mark as read · RETRY" toast.
+class NoticesPage extends ConsumerStatefulWidget {
+  const NoticesPage({super.key});
 
   @override
-  State<NoticesPage> createState() => _NoticesPageState();
+  ConsumerState<NoticesPage> createState() => _NoticesPageState();
 }
 
-class _NoticesPageState extends State<NoticesPage> {
-  late NoticesStatus _status = widget.status;
-  late DateTime _now = widget.now ?? DateTime.now();
-  late List<NoticeItem> _notices = widget.initialNotices ?? sampleNotices(_now);
+class _NoticesPageState extends ConsumerState<NoticesPage> {
   NoticeFilter _filter = NoticeFilter.all;
   String? _openId;
 
-  int get _unreadCount => _notices.where((n) => !n.isRead).length;
+  NoticesController get _controller =>
+      ref.read(noticesControllerProvider.notifier);
 
-  void _setRead(String id, {required bool read}) => _notices = [
-    for (final n in _notices) n.id == id ? n.copyWith(isRead: read) : n,
-  ];
-
-  void _onTap(String id) {
-    setState(() {
-      if (_openId == id) {
-        _openId = null;
-        return;
-      }
-      _openId = id;
-      _setRead(id, read: true); // opening marks it read straight away
-    });
+  void _onTap(Notice notice) {
+    if (_openId == notice.id) {
+      setState(() => _openId = null);
+      return;
+    }
+    setState(() => _openId = notice.id);
+    if (!notice.isRead) _setRead(notice.id, read: true);
   }
 
-  void _onToggleRead(String id) {
-    final read = !_notices.firstWhere((n) => n.id == id).isRead;
-    setState(() => _setRead(id, read: read));
+  Future<void> _setRead(String id, {required bool read}) async {
+    final failure = await (read
+        ? _controller.markRead(id)
+        : _controller.markUnread(id));
+    if (failure == null || !mounted) return;
+    // Rolled back: close it so it reads as unread again (brief wireframe 3).
+    if (read && _openId == id) setState(() => _openId = null);
+    _showRetry(
+      (read ? 'notices.saveFailed' : 'notices.saveUnreadFailed').tr(),
+      () => _setRead(id, read: read),
+    );
+  }
+
+  /// Swipe: toggle with an Undo toast right away (the change is optimistic).
+  void _onToggleRead(Notice notice) {
+    final read = !notice.isRead;
     AppSnackbar.info(
       (read ? 'notices.markedRead' : 'notices.markedUnread').tr(),
       context: context,
       actionLabel: 'common.undo'.tr(),
-      onAction: () {
-        if (mounted) setState(() => _setRead(id, read: !read));
-      },
+      onAction: () => _setRead(notice.id, read: !read),
     );
+    _setRead(notice.id, read: read);
   }
 
-  void _onMarkAllRead() => setState(
-    () => _notices = [for (final n in _notices) n.copyWith(isRead: true)],
+  Future<void> _onMarkAllRead() async {
+    final failure = await _controller.markAllRead();
+    if (failure == null || !mounted) return;
+    _showRetry('notices.markAllFailed'.tr(), _onMarkAllRead);
+  }
+
+  Future<void> _onRefresh() async {
+    final failure = await _controller.refresh();
+    if (!mounted) return;
+    if (failure != null) {
+      _showRetry('notices.refreshFailed'.tr(), _onRefresh);
+    } else {
+      setState(() => _openId = null);
+    }
+  }
+
+  void _showRetry(String message, VoidCallback retry) => AppSnackbar.error(
+    message,
+    context: context,
+    actionLabel: 'common.retryCaps'.tr(),
+    onAction: retry,
   );
 
   void _onToggleLanguage() => context.setLocale(
     Locale(context.locale.languageCode == 'bn' ? 'en' : 'bn'),
   );
 
-  Future<void> _onRefresh() async => setState(() {
-    _now = widget.now ?? DateTime.now();
-    _notices = widget.initialNotices ?? sampleNotices(_now);
-    _openId = null;
-  });
-
-  void _onRetry() => setState(() => _status = NoticesStatus.ready);
-
   @override
   Widget build(BuildContext context) {
-    final hasNotices = _status == NoticesStatus.ready && _notices.isNotEmpty;
-    final visible = applyFilter(_notices, _filter, openId: _openId);
+    final notices = ref.watch(noticesControllerProvider);
+    final failures = ref.watch(mockFailureSwitchProvider);
+    final data = notices.value;
+    final hasNotices = data != null && data.notices.isNotEmpty;
+    final visible = data == null
+        ? const <Notice>[]
+        : applyFilter(data.notices, _filter, openId: _openId);
 
     return Scaffold(
       body: SafeArea(
@@ -115,7 +120,8 @@ class _NoticesPageState extends State<NoticesPage> {
             children: [
               NoticesHeader(
                 showActions: hasNotices,
-                canMarkAllRead: _unreadCount > 0,
+                canMarkAllRead:
+                    hasNotices && data.unreadCount > 0 && !data.markingAll,
                 onMarkAllRead: _onMarkAllRead,
                 onToggleLanguage: _onToggleLanguage,
               ),
@@ -123,7 +129,7 @@ class _NoticesPageState extends State<NoticesPage> {
               if (hasNotices) ...[
                 NoticeFilterBar(
                   selected: _filter,
-                  unreadCount: _unreadCount,
+                  unreadCount: data.unreadCount,
                   onSelected: (f) => setState(() {
                     _filter = f;
                     _openId = null;
@@ -132,19 +138,22 @@ class _NoticesPageState extends State<NoticesPage> {
                 const SizedBox(height: AppSpacing.lg),
               ],
               Expanded(
-                child: switch (_status) {
-                  NoticesStatus.loading => const NoticesLoadingView(),
-                  NoticesStatus.error => NoticesErrorView(onRetry: _onRetry),
-                  NoticesStatus.ready when _notices.isEmpty => NoticesEmptyView(
+                child: switch (data) {
+                  null when notices.isLoading => const NoticesLoadingView(),
+                  null when notices.hasError => NoticesErrorView(
+                    onRetry: _controller.retry,
+                  ),
+                  null => const NoticesLoadingView(),
+                  _ when data.notices.isEmpty => NoticesEmptyView(
                     onRefresh: _onRefresh,
                   ),
-                  NoticesStatus.ready when visible.isEmpty => NoticesEmptyView(
+                  _ when visible.isEmpty => NoticesEmptyView(
                     caughtUp: _filter == NoticeFilter.unread,
                     onRefresh: _onRefresh,
                   ),
-                  NoticesStatus.ready => NoticesList(
+                  _ => NoticesList(
                     notices: visible,
-                    now: _now,
+                    now: data.serverTime,
                     openId: _openId,
                     onRefresh: _onRefresh,
                     onTap: _onTap,
@@ -152,6 +161,7 @@ class _NoticesPageState extends State<NoticesPage> {
                   ),
                 },
               ),
+              if (failures != null) NoticesDebugFooter(failures: failures),
             ],
           ),
         ),

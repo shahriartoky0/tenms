@@ -1,7 +1,7 @@
 # Module 01 — Notices (BRD)
 
-- **Owner:** TaghyeerShahriarToky (Team Lead)   **Status:** Not started
-- **Code:** `lib/features/notices/` *(to be created)*   **Related ADRs:** `docs/decisions/0003-align-stack-to-assessment-brief.md`
+- **Owner:** TaghyeerShahriarToky (Team Lead)   **Status:** Core built (data + domain + state wired)
+- **Code:** `lib/features/notices/`   **Related ADRs:** `docs/decisions/0003-align-stack-to-assessment-brief.md`, `0006-notices-data-layer-and-mock-api.md`
 - **Last reviewed:** 2026-12-10 by TaghyeerShahriarToky
 - **Source:** `instruction/assessment-brief.pdf`, local, not committed (Goal, Screens, States, UI/UX, Must have, Mock API)
 
@@ -53,54 +53,58 @@ save must roll back kindly so the student never sees a wrong or broken state.
 - No hard-coded user text; colours/spacing from theme; screens never import `data/`.
 
 ## 5. Current state
-- **Built & working:** nothing feature-specific. Reusable foundations exist: one Dio
-  (`lib/core/network/dio_client.dart`), `BaseRemoteDataSource.callApi` / `parse`, `guard()` +
-  `Failure`, `LocalCache` (Hive), theme light/dark built from the Figma tokens (ADR 0005: `AppTheme`,
-  `AppPalette` via `context.palette`, Lexend/Inter/Noto Bengali bundled), and Figma-styled widgets in
-  `lib/core/widgets/` for every element of the screen (header, buttons, filter chips + count badge,
-  expandable list card, icon tile, "New" label, attachment chip, skeleton list, empty/error state view,
-  Retry toast), `OfflineBanner`. Core trimmed to the brief (ADR 0004): no
-  auth/token stack, no paging, foreign copied-in files removed; `flutter analyze` clean.
-- **Presentation built (static UI):** `features/notices/presentation/` — `NoticesPage` is the home
-  route, built from the Figma frames on the core widgets: header with বাং/EN toggle + Mark all read,
-  All/Unread/Exams/Classes/General chips with a Bangla-digit unread badge, expandable cards ("New"
-  label + tinted tile; open card keeps full strength), attachment chip (`url_launcher`, toast on
-  failure), swipe read/unread with Undo toast, pull to refresh, loading skeleton, empty, caught-up and
-  error views. Relative time labels (`NoticeTimeLabel`). en + bn via easy_localization
-  (`assets/translations/`). Checked against Figma light/dark renders. Tests: time label, filter,
-  page flows (46 tests total pass).
-- **Partial / needs rework:** the page runs on **local `State` over sample data** — no providers,
-  no optimistic save/rollback, no persistence. Remaining stack migration per ADR 0003 (codegen
-  providers, freezed) — see `project-conventions` §10. gen-l10n is gone; `features/example/` deleted.
-- **Broken / risky:** none.
-- **Fake / placeholder:** `presentation/sample/sample_notices.dart` (12 temporary notices) and the
-  `NoticeItem` view model's local mutations — replaced when data/domain land. The debug "fail next
-  save" footer from Figma is not built (it is a data-layer switch).
+- **Built & working (end to end):**
+  - **Mock API** `data/datasources/mock/mock_notices_adapter.dart` — Dio adapter on the ONE Dio,
+    `assets/mock/notices.json` (12 notices, en + bn, full timestamps rebased to "now" on first load),
+    `kMockLatency = 5 s`, in-memory read flags, the brief's 4 calls + `POST /notices/{id}/unread`,
+    offline → immediate connection error, `MockFailureSwitch` (core) fails the next load / save once.
+  - **Domain** — freezed `Notice`, `NoticeFeed`, `NoticeCategory`; `NoticesRepository`; use cases
+    `GetNotices`, `MarkNoticeRead`, `MarkNoticeUnread`, `MarkAllNoticesRead`.
+  - **Data** — freezed/json `NoticeModel`, `NoticeFeedModel`; `NoticesRemoteDataSource`
+    (`callApi`/`parse`, no reconnect replay); `NoticesLocalDataSource` (`notices.read_state` in
+    `LocalCache`); `NoticesRepositoryImpl` (`guard`, device state wins over the server, confirmed saves
+    persisted). DI in `di/dependencies.dart`.
+  - **State** — `@riverpod NoticesController` (auto-retry off): optimistic mark read / unread / all,
+    exact rollback, double-tap guard (one request per notice in flight; Undo waits for it), refresh
+    that keeps the list. `NoticesPage` is a `ConsumerStatefulWidget` holding only filter + open card.
+  - **UI** — header with logo, বাং/EN, Mark all read (disabled while saving); All/Unread/category chips
+    with unread badge; expand in place; "Couldn't mark as read · RETRY" rollback toast (card closes);
+    swipe read/unread with Undo; attachment chip; pull to refresh; skeleton / empty / caught-up / error
+    + Retry; debug footer (Fail next load / Fail next save) in every environment.
+  - **Environments** — dev/stg/prod all `useMockApi: true` with `.invalid` placeholder hosts (ADR 0006).
+  - **Tests** (78 total pass): mock adapter contract on a real Dio, model mapping, repository merge /
+    persist, controller (optimistic, rollback, double tap, undo-while-saving, mark all), page flows.
+- **Partial / needs rework:** none known. Not yet checked on a physical device or emulator.
+- **Broken / risky:** Undo on a notice whose save is still in flight shows only after that save settles
+  (up to 5 s with the mock latency).
+- **Fake / placeholder:** the mock API itself (by design, brief: mock data only).
+
+- **Seeing the flow (mock API):** launch → skeleton ~5 s (`kMockLatency`) → 12 seed notices, 5
+  unread. Debug footer: *Fail next load* then pull to refresh / Retry shows the error view; *Fail next
+  save* then open an unread card rolls it back after ~5 s with the RETRY toast. The seed
+  `assets/mock/notices.json` must stay declared in `pubspec.yaml` (`mock_seed_asset_test` guards it).
 
 ## 6. What's still needed (prioritized)
-- [x] Add deps (riverpod_annotation/generator, freezed, json_serializable, build_runner,
-      easy_localization, url_launcher); wire EasyLocalization; remove gen-l10n.
-- [ ] Mock data asset (12 notices, en + bn) + `MockNoticesAdapter` (4 endpoints, in-memory read flags,
-      `kMockLatency = 5 s`, fail-next-load/save debug switch).
-- [ ] Domain: `Notice` entity (freezed), `NoticesRepository`, use cases (get, mark read, mark all read).
-- [ ] Data: model + datasource + repository impl with persisted read flags (`LocalCache`).
-- [x] Presentation widgets: filter chips, badge, expandable card, skeleton / empty / caught-up / error
-      views, pull to refresh (static, on sample data).
-- [ ] Presentation state: codegen notifier replacing the page's local `State` — optimistic updates,
-      rollback with "Couldn't mark as read" + RETRY toast, in-flight guard; delete `sample/`.
-- [x] Point the router home at the notices screen; retire the example route.
-- [x] Theme palette + type scale from Figma, light and dark (ADR 0005).
-- [x] en/bn translations; light/dark check of the built screens against Figma renders.
-- [ ] Tests: repository (persist/merge), notifier (optimistic + rollback + double tap), mock adapter.
+- [x] Add deps; wire EasyLocalization; remove gen-l10n.
+- [x] Mock data asset (12 notices, en + bn) + `MockNoticesAdapter` (+ fail-next debug switch).
+- [x] Domain: `Notice` entity (freezed), `NoticesRepository`, use cases.
+- [x] Data: models + datasources + repository impl with persisted read flags (`LocalCache`).
+- [x] Presentation widgets (filters, badge, card, skeleton / empty / caught-up / error, pull to refresh).
+- [x] Presentation state: codegen notifier — optimistic updates, rollback + RETRY toast, in-flight guard;
+      `sample/` deleted.
+- [x] Router home → notices; theme from Figma; en/bn translations.
+- [x] Tests: repository, notifier, mock adapter, page flows.
+- [x] Bonus: category chips, swipe with undo, attachment chip — on real state.
+- [x] Debug footer "Fail next load / save".
+- [ ] Run on a device: verify 5 s skeleton, rollback, offline error + Retry, restart keeps read state.
 - [ ] README (run, decisions, cuts, next steps, link to `docs/ai-prompts.md`), screenshots, 30 s recording.
-- [x] Bonus UI: category chips, swipe with undo, attachment chip (wire to real state with the notifier).
-- [ ] Debug footer "Fail next save" (with the mock adapter).
 
 ## 7. Open questions / decisions to make
 - ~~Relative time labels vs time-only `published_at`~~ — decided: relative labels ("2 h ago",
   "Yesterday", weekday, then date); the mock data must carry full timestamps.
-- Where to expose the debug "fail next" switch (debug-only menu vs long-press on the title).
+- ~~Where to expose the debug "fail next" switch~~ — decided: a footer on the screen, in every
+  environment while the mock API is on (ADR 0006).
 
 ## 8. Alignment check
-Not built yet; the docs, conventions and ADR 0003 now encode the brief, so the build task can start
-directly from §6 above.
+Every Must have in the brief is implemented and unit/widget tested; remaining work is device
+verification and the submission deliverables (README, screenshots, recording).

@@ -1,0 +1,127 @@
+{
+  "server_time": "2026-12-10T12:00:00",
+  "notices": [
+    {
+      "id": "n_001",
+      "category": "exams",
+      "title_en": "Exam routine published",
+      "title_bn": "পরীক্ষার রুটিন প্রকাশিত",
+      "body_en": "Model Test 2 starts tomorrow at 10:00 AM in Room 304. Please check your seat plan and arrive 10 minutes early.",
+      "body_bn": "মডেল টেস্ট ২ আগামীকাল সকাল ১০টায় ৩০৪ নম্বর কক্ষে শুরু হবে। আসন বিন্যাস দেখে নিন এবং ১০ মিনিট আগে উপস্থিত থাকুন।",
+      "published_at": "2026-12-10T10:00:00",
+      "is_read": false,
+      "link": "https://example.com/notices/model-test-2-routine.pdf"
+    },
+    {
+      "id": "n_002",
+      "category": "classes",
+      "title_en": "Class rescheduled",
+      "title_bn": "ক্লাসের সময় পরিবর্তন",
+      "body_en": "Tomorrow's Math class moves from 4 PM to 5 PM.",
+      "body_bn": "আগামীকালের গণিত ক্লাস বিকাল ৪টার বদলে ৫টায় হবে।",
+      "published_at": "2026-12-10T08:45:00",
+      "is_read": false
+    },
+    {
+      "id": "n_003",
+      "category": "classes",
+      "title_en": "New live class added",
+      "title_bn": "নতুন লাইভ ক্লাস যোগ হয়েছে",
+      "body_en": "A live Physics class has been added for Saturday at 7 PM.",
+      "body_bn": "শনিবার সন্ধ্যা ৭টায় একটি লাইভ পদার্থবিজ্ঞান ক্লাস যোগ করা হয়েছে।",
+      "published_at": "2026-12-09T18:00:00",
+      "is_read": false
+    },
+    {
+      "id": "n_004",
+      "category": "exams",
+      "title_en": "Exam reminder",
+      "title_bn": "পরীক্ষার অনুস্মারক",
+      "body_en": "Model Test 2 starts tomorrow at 10 AM. Be ready 10 minutes early.",
+      "body_bn": "মডেল টেস্ট ২ আগামীকাল সকাল ১০টায় শুরু হবে। ১০ মিনিট আগে প্রস্তুত থাকুন।",
+      "published_at": "2026-12-09T16:00:00",
+      "is_read": false
+    },
+    {
+      "id": "n_005",
+      "category": "classes",
+      "title_en": "Live class recording available",
+      "title_bn": "লাইভ ক্লাসের রেকর্ডিং পাওয়া যাচ্ছে",
+      "body_en": "Yesterday's English class recording is now available.",
+      "body_bn": "গতকালের ইংরেজি ক্লাসের রেকর্ডিং এখন পাওয়া যাচ্ছে।",
+      "published_at": "2026-12-08T19:00:00",
+      "is_read": true
+    },
+    {
+      "id": "n_006",
+      "category": "general",
+      "title_en": "Holiday notice",
+      "title_bn": "ছুটির বিজ্ঞপ্তি",
+      "body_en": "Classes will be off on Monday for the national holiday.",
+      "body_bn": "জাতীয় ছুটির কারণে সোমবার ক্লাস বন্ধ থাকবে।",
+      "published_at": "2026-12-07T11:59:00",
+      "is_read": true
+    },
+    {
+      "id": "n_007",
+      "category": "general",
+      "title_en": "Fee reminder",
+      "title_bn": "ফি পরিশোধের অনুস্মারক",
+      "body_en": "Please pay this month's tuition fee by the 15th.",
+      "body_bn": "অনুগ্রহ করে ১৫ তারিখের মধ্যে এই মাসের টিউশন ফি পরিশোধ করুন।",
+      "published_at": "2026-12-06T10:00:00",
+      "is_read": true
+    },
+    {
+      "id": "n_008",
+      "category": "general",
+      "title_en": "App update available",
+      "title_bn": "অ্যাপের নতুন সংস্করণ এসেছে",
+      "body_en": "Update the app to get the latest fixes and features.",
+      "body_bn": "সর্বশেষ ফিক্স ও ফিচার পেতে অ্যাপ আপডেট করুন।",
+      "published_at": "2026-12-05T17:30:00",
+      "is_read": true
+    },
+    {
+      "id": "n_009",
+      "category": "general",
+      "title_en": "Science fair registration open",
+      "title_bn": "বিজ্ঞান মেলার নিবন্ধন শুরু",
+      "body_en": "Register your team for the school science fair by Friday.",
+      "body_bn": "শুক্রবারের মধ্যে স্কুল বিজ্ঞান মেলার জন্য আপনার দলের নিবন্ধন করুন।",
+      "published_at": "2026-12-04T09:00:00",
+      "is_read": false
+    },
+    {
+      "id": "n_010",
+      "category": "exams",
+      "title_en": "Model Test 1 results published",
+      "title_bn": "মডেল টেস্ট ১-এর ফলাফল প্রকাশিত",
+      "body_en": "Results for Model Test 1 are now available. Open the attachment to see your marks.",
+      "body_bn": "মডেল টেস্ট ১-এর ফলাফল এখন পাওয়া যাচ্ছে। নম্বর দেখতে সংযুক্তিটি খুলুন।",
+      "published_at": "2026-12-01T15:00:00",
+      "is_read": true,
+      "link": "https://example.com/notices/model-test-1-results.pdf"
+    },
+    {
+      "id": "n_011",
+      "category": "general",
+      "title_en": "Library hours extended",
+      "title_bn": "লাইব্রেরির সময় বাড়ানো হয়েছে",
+      "body_en": "The library now stays open until 8 PM on weekdays.",
+      "body_bn": "লাইব্রেরি এখন কর্মদিবসে রাত ৮টা পর্যন্ত খোলা থাকবে।",
+      "published_at": "2026-11-28T12:00:00",
+      "is_read": true
+    },
+    {
+      "id": "n_012",
+      "category": "classes",
+      "title_en": "Extra Chemistry class",
+      "title_bn": "রসায়নের অতিরিক্ত ক্লাস",
+      "body_en": "An extra Chemistry class will be held on Sunday at 3 PM.",
+      "body_bn": "রবিবার বিকাল ৩টায় রসায়নের একটি অতিরিক্ত ক্লাস হবে।",
+      "published_at": "2026-11-25T14:00:00",
+      "is_read": true
+    }
+  ]
+}

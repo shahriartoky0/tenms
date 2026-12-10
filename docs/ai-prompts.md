@@ -100,7 +100,31 @@ Tool: Claude Code (Claude Opus 5.5). Developer: TaghyeerShahriarToky (`shahriart
 > i added an image in images/app_logo .. use this as app logo throughout the app ( handling both ios and andriod )
 
 - Plan approved (launcher icons + native splash via generators, `AppLogo` widget in header + not-found page).
+
 ### 17
 > *(pasted Gradle output)* `android/app/build.gradle.kts:8:21: Unresolved reference 'util'` … `Unresolved reference 'load'` … `Unresolved reference 'getProperty'` … BUILD FAILED in 3s
 
 - Fixed directly (pasted build error, no plan needed).
+
+### 18
+> Now for the data and domain layer .. Implement them properly with the project architecture followed .. keep the environments properly .. test and give me the final output
+
+- Scope: **Yes, wire it end-to-end** (codegen notifier replaces the page State; delete `sample/`).
+- Environments: **All mock, debug tools everywhere**.
+- Swipe-to-unread: **Add POST /notices/{id}/unread to mock**.
+- Plan approved.
+
+### 19
+> I have made the data domain implementation .. be a senior flutter dev to scutiny the codebase .. fix if found any anomaly .. Also remove unnecessary comments made by you..
+
+- Plan approved.
+
+### 20
+> I could not understand the flow .. the app always says could not load notices .. how to see the mock data and the flow then
+
+- Plan approved (cause: `assets/mock/` missing from `pubspec.yaml`).
+
+### 21
+> Keep the docs in the GitHub ignore as well ..along with the AI .md files that have been created
+
+- Prompt log: **Keep ai-prompts.md tracked** (required deliverable); rest of `docs/` ignored.

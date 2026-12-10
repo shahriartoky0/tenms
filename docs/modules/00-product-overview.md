@@ -26,8 +26,7 @@ This is an assessment build: **finishing the core well beats starting everything
 ## 4. Module map
 | # | Module | Code | BRD |
 |---|---|---|---|
-| 01 | Notices (the single screen) | `lib/features/notices/` *(not created yet)* | `01-notices.md` |
-| — | Example (starter-kit reference only, not product) | `lib/features/example/` | — |
+| 01 | Notices (the single screen) | `lib/features/notices/` | `01-notices.md` |
 
 ## 5. Non-functional requirements
 - **Platforms:** Android + iOS phone; latest stable Flutter, Dart 3.

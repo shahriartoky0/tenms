@@ -57,6 +57,13 @@
       "minutesAgo": "{} min ago",
       "hoursAgo": "{} h ago",
       "yesterday": "Yesterday"
+    },
+    "refreshFailed": "Couldn't refresh notices",
+    "saveUnreadFailed": "Couldn't mark as unread",
+    "debug": {
+      "label": "DEBUG",
+      "failNextLoad": "Fail next load",
+      "failNextSave": "Fail next save"
     }
   }
 }

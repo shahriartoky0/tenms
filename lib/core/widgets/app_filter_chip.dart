@@ -4,9 +4,7 @@ import '../constants/app_values.dart';
 import '../utils/extensions.dart';
 import 'app_count_badge.dart';
 
-/// Figma chip-filter / chip-filter-selected / chip-action: a pill toggle.
-/// Selected = primary fill with white text; otherwise surface fill with a
-/// 1 px border. A non-null [badge] shows an [AppCountBadge] after the label.
+/// Pill toggle; a non-null [badge] shows an [AppCountBadge] after the label.
 class AppFilterChip extends StatelessWidget {
   const AppFilterChip({
     required this.label,

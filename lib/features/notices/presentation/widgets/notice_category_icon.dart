@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../models/notice_category.dart';
+import '../../domain/entities/notice_category.dart';
 
-/// The icon inside a notice's tile. Material icons stand in for Figma's raster
-/// images (two don't export, and none adapt to dark mode).
+/// The icon inside a notice's tile.
 class NoticeCategoryIcon extends StatelessWidget {
   const NoticeCategoryIcon({required this.category, super.key});
 

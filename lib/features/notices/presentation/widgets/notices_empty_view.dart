@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/extensions.dart';
 import '../../../../core/widgets/app_state_view.dart';
 
-/// No notices at all ("No notices yet"), or none unread under the Unread
-/// filter ("You're all caught up"). Still pull-to-refresh-able.
+/// "No notices yet", or "You're all caught up" under the Unread filter.
 class NoticesEmptyView extends StatelessWidget {
   const NoticesEmptyView({
     required this.onRefresh,

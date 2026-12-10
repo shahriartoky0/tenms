@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_values.dart';
 import '../utils/extensions.dart';
 
-/// Small pill with a number (Figma: unread count on the "Unread" chip).
-/// Tinted container colours, at least 20 px wide.
+/// Small pill holding a count.
 class AppCountBadge extends StatelessWidget {
   const AppCountBadge({required this.label, super.key});
 

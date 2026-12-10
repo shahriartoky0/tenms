@@ -5,8 +5,7 @@ import '../../../../core/constants/app_values.dart';
 import '../../../../core/widgets/app_filter_chip.dart';
 import '../models/notice_filter.dart';
 
-/// All / Unread / category chips (Figma "Nav - Notice filters"). The Unread
-/// chip carries the unread count badge.
+/// All / Unread / category chips; Unread carries the count badge.
 class NoticeFilterBar extends StatelessWidget {
   const NoticeFilterBar({
     required this.selected,

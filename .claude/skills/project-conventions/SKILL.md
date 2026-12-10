@@ -20,7 +20,8 @@ lib/
     config/                      app_environment.dart (ALL URLs), active_environment.dart (generated), app_logger.dart
     di/injection.dart            get_it `sl`, configureDependencies()
     network/                     dio_client.dart, interceptors/ (platform header, connectivity, logging),
-                                 connectivity_service.dart, network_error_handler.dart, exceptions/, api_endpoints.dart
+                                 connectivity_service.dart, network_error_handler.dart, exceptions/, api_endpoints.dart,
+                                 mock/mock_failure_switch.dart (debug "fail next load / save")
     error/                       failures.dart, guard.dart
     usecases/usecase.dart        UseCase<R, Params>
     base/                        base_remote_datasource.dart
@@ -44,8 +45,9 @@ lib/
   flutter-starter-kit checkout** (the tool is not vendored into this repo; it reads `.kit/kit.yaml` and
   wires DI via the `// kit:feature-*` markers), or mirror `features/notices/` by hand.
 - `features/notices/` is the one feature and the home route (`features/example/` was deleted). Its
-  `presentation/` also holds `models/` (view models, filter logic), `formatters/` and a temporary
-  `sample/` — see §10.
+  `presentation/` also holds `models/` (filter logic) and `formatters/`; widgets take the domain
+  `Notice` directly (no separate view model). The mock API lives in
+  `data/datasources/mock/`, its seed in `assets/mock/notices.json`.
 
 ## 2. State management — riverpod (codegen)
 - Riverpod 3 with **`riverpod_annotation` codegen**: `@riverpod class Notices extends _$Notices`
@@ -57,6 +59,10 @@ lib/
 - Use cases still come from get_it (`sl<GetX>()`) inside the provider — the data layer is identical
   whatever the state option. Don't re-register data classes as Riverpod providers.
 - After every `await` in a notifier, check `ref.mounted` before touching `state`.
+- A provider whose failure must stay on screen until the user taps Retry opts out of Riverpod 3's
+  automatic retry: `@Riverpod(retry: _noAutoRetry)` with `Duration? _noAutoRetry(int _, Object _) => null`.
+- Optimistic mutations return `Future<Failure?>` from the notifier (null = saved); the page turns a
+  failure into the toast with RETRY. Rollback restores exactly what the mutation changed.
 
 ## 2b. Models — freezed
 - Domain entities and data models are `@freezed` (immutable, `copyWith`, value equality). Data models
@@ -78,14 +84,21 @@ lib/
 - Non-idempotent mutations: `Options(extra: {ConnectivityInterceptor.retryOnReconnect: false})`.
 
 ## 4b. Mock API (no real backend)
-- The fake API is a Dio **`HttpClientAdapter`** (`MockNoticesAdapter`) installed on the ONE Dio, so the
-  real datasource → repository path is exercised unchanged. It serves the brief's contract:
+- The fake API is a Dio **`HttpClientAdapter`** (`MockNoticesAdapter`) installed on the ONE Dio by
+  `setupNoticesDependencies` when `AppEnvironment.useMockApi` is true (all three envs today, `.invalid`
+  hosts — ADR 0006), so the real datasource → repository path is exercised unchanged. It serves:
   `GET /notices`, `GET /notices?filter=unread` → `{server_time, notices:[…]}`;
-  `POST /notices/{id}/read` → `{id, is_read:true}`; `POST /notices/read-all` → `{updated:n}`.
+  `POST /notices/{id}/read` → `{id, is_read:true}`; `POST /notices/{id}/unread` → `{id, is_read:false}`
+  (our addition, for swipe-to-unread); `POST /notices/read-all` → `{updated:n}`.
+- Seed timestamps are rebased to "now" on first load (shift by now − seed `server_time`); the UI
+  measures relative times from the response's `server_time`.
+- Offline (no interface) fails at once with a connection error. Notices requests pass
+  `retryOnReconnect: false` so the error view / rollback shows immediately.
 - Seed data is a bundled asset JSON (12 notices, en + bn). Read flags are kept **in memory** in the
   adapter, so the next `GET` reflects a successful save.
 - Latency is **one named constant** (`kMockLatency = Duration(seconds: 5)` — ADR 0003). **No random
-  errors:** a debug switch arms "fail the next load" / "fail the next save" exactly once.
+  errors:** `MockFailureSwitch` (core DI singleton) arms "fail the next load" / "fail the next save"
+  exactly once (503); the screen's debug footer toggles it via `mockFailureSwitchProvider`.
 - Paths go in `ApiEndpoints`; the adapter is registered only through DI, never `new`-ed in a feature.
 
 ## 5. Errors
@@ -107,13 +120,14 @@ lib/
 - Tokens/secrets: none (mock data, no auth). Never put secrets in `LocalCache`.
 - Cache: `LocalCache` → Hive CE box of JSON strings (`AppLocalCache`). Add typed boxes only when
   measured performance needs it.
-- **Read flags persist** through `LocalCache` (e.g. key `notices.read_ids`), written on every
-  confirmed save and merged over the fetched list on load, so read state survives an app restart.
+- **Read flags persist** through `LocalCache` (key `notices.read_state`, JSON id → bool), written on
+  every confirmed save and merged over the fetched list on load — the device's value wins — so read
+  state survives an app restart.
 - Settings that aren't secrets (theme): shared_preferences.
 
 ## 8. Logging, config, environments
 - Log with the injected `Logger` (`sl<Logger>()`); it is off in release. No `print` (lint `avoid_print`).
-- Environments: `AppEnvironment` enum + `scripts/envs.conf`. Switch with `scripts/switch-to-<env>.sh`
+- Environments: `AppEnvironment` enum (`baseUrl`, `enableLogging`, `useMockApi`) + `scripts/envs.conf`. Switch with `scripts/switch-to-<env>.sh`
   / `scripts/run.sh <env>`; release builds via `scripts/build.sh <env> <target>` (runs `check-env.sh`).
   `active_environment.dart` is generated — commit only the `dev` version.
 - Startup order lives in `app/bootstrap.dart`: binding → DI (opens Hive) → **drop tokens + cache if the
@@ -166,11 +180,6 @@ the migration direction, and add an ADR.
   (`lib/core/error/failures.dart`). gen-l10n and the example feature are removed (easy_localization is
   the one localization system). *Direction:* new code follows §2/§2b/§8 only; convert touched
   providers to codegen. `Failure` may stay on `equatable` until it is next changed.
-- **Notices presentation runs on local state + sample data** (`NoticesPage` `State`,
-  `presentation/sample/sample_notices.dart`, `presentation/models/notice_item.dart`) — built
-  UI-first by request. *Direction:* a codegen notifier replaces the page's `State` and maps the domain
-  `Notice` to `NoticeItem` (or the widgets take the entity); delete `sample/`. Don't add more logic to
-  the page `State`.
 
 ## Review checklist
 - [ ] Code in the right layer; domain has no Flutter/Dio/JSON imports; screens don't import `data/`.

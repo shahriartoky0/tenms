@@ -8,9 +8,7 @@ import '../theme/app_palette.dart';
 /// without a BuildContext.
 final rootScaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
-/// Floating toasts in the Figma "toast-error" style: message on the left,
-/// optional amber action ("RETRY") on the right. Background, text colour and
-/// shape come from the theme's `snackBarTheme`; the action from [AppPalette].
+/// Floating toasts with an optional action (e.g. RETRY, UNDO).
 abstract final class AppSnackbar {
   /// Failure toast, e.g. "Couldn't mark as read" with a Retry action.
   static void error(

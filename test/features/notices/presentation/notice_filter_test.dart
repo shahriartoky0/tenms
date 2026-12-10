@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tenms/features/notices/presentation/models/notice_category.dart';
+import 'package:tenms/features/notices/domain/entities/notice.dart';
+import 'package:tenms/features/notices/domain/entities/notice_category.dart';
 import 'package:tenms/features/notices/presentation/models/notice_filter.dart';
-import 'package:tenms/features/notices/presentation/models/notice_item.dart';
 
-NoticeItem _notice(String id, NoticeCategory category, {bool read = false}) =>
-    NoticeItem(
+Notice _notice(String id, NoticeCategory category, {bool read = false}) =>
+    Notice(
       id: id,
       category: category,
       titleEn: id,
@@ -22,7 +22,7 @@ void main() {
     _notice('c', NoticeCategory.general, read: true),
   ];
 
-  List<String> ids(List<NoticeItem> list) => list.map((n) => n.id).toList();
+  List<String> ids(List<Notice> list) => list.map((n) => n.id).toList();
 
   test('all keeps everything', () {
     expect(ids(applyFilter(notices, NoticeFilter.all)), ['a', 'b', 'c']);

@@ -5,8 +5,7 @@ import '../../../../core/utils/extensions.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_state_view.dart';
 
-/// Load failed (Figma "Notices — Error"): friendly message and Retry. Never
-/// shows the raw error.
+/// Load failed: friendly message and Retry, never the raw error.
 class NoticesErrorView extends StatelessWidget {
   const NoticesErrorView({required this.onRetry, super.key});
 

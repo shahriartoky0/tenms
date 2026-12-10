@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_values.dart';
-import '../models/notice_item.dart';
+import '../../domain/entities/notice.dart';
 import 'notice_card.dart';
 
-/// The scrolling notice list with pull to refresh (Figma "Main", gap 12).
+/// Scrolling notice list with pull to refresh.
 class NoticesList extends StatelessWidget {
   const NoticesList({
     required this.notices,
@@ -16,12 +16,12 @@ class NoticesList extends StatelessWidget {
     super.key,
   });
 
-  final List<NoticeItem> notices;
+  final List<Notice> notices;
   final DateTime now;
   final String? openId;
   final Future<void> Function() onRefresh;
-  final ValueChanged<String> onTap;
-  final ValueChanged<String> onToggleRead;
+  final ValueChanged<Notice> onTap;
+  final ValueChanged<Notice> onToggleRead;
 
   @override
   Widget build(BuildContext context) {
@@ -38,8 +38,8 @@ class NoticesList extends StatelessWidget {
             notice: notice,
             now: now,
             expanded: notice.id == openId,
-            onTap: () => onTap(notice.id),
-            onToggleRead: () => onToggleRead(notice.id),
+            onTap: () => onTap(notice),
+            onToggleRead: () => onToggleRead(notice),
           );
         },
       ),

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_colors.dart';
 
-/// Mode-specific colours from Figma that [ColorScheme] has no slot for.
-/// Read with `context.palette` (see core/utils/extensions.dart).
+/// Mode-specific colours [ColorScheme] has no slot for. Read with
+/// `context.palette`.
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
@@ -23,16 +23,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// Read notice card (dimmer than an unread card in dark mode).
   final Color surfaceDim;
 
-  /// Language toggle, debug button.
   final Color surfaceMuted;
 
   /// Icon tile behind a read notice's icon.
   final Color iconTileRead;
 
-  /// Meta text, read titles, state messages.
   final Color textSecondary;
 
-  /// 1px card and chip outline.
   final Color border;
 
   final Color skeletonBase;

@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_values.dart';
 import '../utils/extensions.dart';
 
-/// Figma chip-with-icon ("View routine PDF"): tinted pill, 14 px icon and a
-/// small label, 12×4 padding.
+/// Tinted pill with an icon and a small label.
 class AppIconChip extends StatelessWidget {
   const AppIconChip({
     required this.icon,

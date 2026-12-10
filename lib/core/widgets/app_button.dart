@@ -4,18 +4,8 @@ import '../constants/app_text_styles.dart';
 import '../constants/app_values.dart';
 import '../utils/extensions.dart';
 
-/// The app's one button, styled from the Figma file (pill shapes).
-///
-/// * ignores repeat taps within 500 ms (no double-submits),
-/// * scales to 0.96 while pressed,
-/// * swaps label ↔ spinner with [isLoading] (and blocks taps meanwhile),
-/// * 50 % opacity and no taps when [isEnabled] is false or [onPressed] is null,
-/// * look and size come from a [variant]; any field can be overridden per call.
-///
-/// Variants (Figma frame → here): button-primary "Retry" →
-/// [PrimaryButtonVariant]; button-tertiary "Mark all read" →
-/// [TertiaryButtonVariant]; language toggle / debug toggle →
-/// [MutedButtonVariant].
+/// The app's one button (pill shaped). Ignores repeat taps within 500 ms,
+/// shows a spinner while [isLoading], and takes its look from a [variant].
 class AppButton extends StatefulWidget {
   const AppButton({
     required this.label,
@@ -49,7 +39,7 @@ class AppButton extends StatefulWidget {
   final bool fullWidth;
   final double? width;
 
-  /// Defaults to the variant's Figma height.
+  /// Defaults to the variant's height.
   final double? height;
   final double borderRadius;
   final TextStyle? textStyle;
@@ -65,7 +55,7 @@ class AppButton extends StatefulWidget {
   /// Drawn after the label (6 px gap), e.g. an expand caret.
   final Widget? suffixIcon;
 
-  /// Defaults to the variant's Figma padding.
+  /// Defaults to the variant's padding.
   final EdgeInsetsGeometry? padding;
 
   /// Read by screen readers instead of [label] (e.g. "Switch to Bangla"
@@ -147,8 +137,7 @@ class _AppButtonState extends State<AppButton> {
                   width: widget.fullWidth ? double.infinity : widget.width,
                   height: height,
                   padding: widget.padding ?? style.padding,
-                  // widthFactor 1: hug the label unless a width is given —
-                  // a bare `alignment` would stretch to the parent's width.
+                  // Hug the label unless a width is asked for.
                   child: Center(
                     widthFactor: widget.fullWidth || widget.width != null
                         ? null
@@ -259,7 +248,7 @@ class AppButtonStyle {
   final BorderSide? borderSide;
 }
 
-/// Figma button-primary ("Retry"): primary fill, 34 px, 24×8 padding.
+/// Filled primary button (e.g. Retry).
 class PrimaryButtonVariant extends AppButtonVariant {
   const PrimaryButtonVariant();
   @override
@@ -278,8 +267,7 @@ class PrimaryButtonVariant extends AppButtonVariant {
   }
 }
 
-/// Figma button-tertiary ("Mark all read"): text only, primary colour,
-/// 26 px, 8×4 padding.
+/// Text-only primary button (e.g. Mark all read).
 class TertiaryButtonVariant extends AppButtonVariant {
   const TertiaryButtonVariant();
   @override
@@ -295,8 +283,7 @@ class TertiaryButtonVariant extends AppButtonVariant {
   );
 }
 
-/// Figma language toggle ("বাং") / debug toggle: muted fill, 1 px border,
-/// 26 px, 8×4 padding, small label.
+/// Small muted button with a border (language and debug toggles).
 class MutedButtonVariant extends AppButtonVariant {
   const MutedButtonVariant();
   @override

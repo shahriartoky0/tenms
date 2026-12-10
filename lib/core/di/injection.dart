@@ -6,8 +6,11 @@ import '../config/app_environment.dart';
 import '../config/app_logger.dart';
 import '../network/connectivity_service.dart';
 import '../network/dio_client.dart';
+import '../network/mock/mock_failure_switch.dart';
 import '../storage/app_local_cache.dart';
 import '../storage/local_cache.dart';
+
+import '../../features/notices/di/dependencies.dart';
 
 // kit:feature-imports
 
@@ -24,6 +27,7 @@ Future<void> configureDependencies(AppEnvironment env) async {
     ..registerSingleton<AppEnvironment>(env)
     ..registerSingleton<Logger>(createAppLogger(enabled: env.enableLogging))
     ..registerSingleton<ConnectivityService>(ConnectivityPlusService())
+    ..registerSingleton<MockFailureSwitch>(MockFailureSwitch())
     ..registerLazySingleton<Dio>(
       () => DioClient.create(env: env, connectivity: sl(), logger: sl()),
     );
@@ -33,5 +37,6 @@ Future<void> configureDependencies(AppEnvironment env) async {
   sl.registerSingleton<LocalCache>(cache);
 
   // ── features ──────────────────────────────────────────────────────────────
+  setupNoticesDependencies(env);
   // kit:feature-setup
 }

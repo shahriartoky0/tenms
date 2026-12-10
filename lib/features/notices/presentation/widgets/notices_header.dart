@@ -5,8 +5,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_logo.dart';
 import '../../../../core/widgets/app_screen_header.dart';
 
-/// "Notices" title row (Figma Header). Loading, empty and error frames show
-/// the title alone; the list shows the language toggle and Mark all read.
+/// Title row; actions show only when there are notices.
 class NoticesHeader extends StatelessWidget {
   const NoticesHeader({
     super.key,

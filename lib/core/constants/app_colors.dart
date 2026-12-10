@@ -1,25 +1,17 @@
 import 'package:flutter/material.dart';
 
-/// Colour tokens from the Notice 101 Figma file (plumb_tokens over all 12
-/// screens), except the brand colours `primary` and `error`, which follow the
-/// assessment brief (ADR 0005).
-///
-/// Widgets don't read these directly — use `Theme.of(context).colorScheme` or
-/// `context.palette` (AppPalette) so light/dark switch automatically. These
-/// constants exist to build the theme and for the few mode-independent cases.
+/// Raw colour tokens (ADR 0005), used to build the theme. Widgets read
+/// `context.colors` / `context.palette` instead.
 abstract final class AppColors {
-  // Brand (brief) — same in both modes.
   static const primary = Color(0xFF0891B2);
   static const onPrimary = Color(0xFFFFFFFF);
   static const error = Color(0xFFE5484D);
   static const onError = Color(0xFFFFFFFF);
 
-  // Status
   static const warning = Color(0xFFFBBF24); // Figma: toast "RETRY" action
   static const success = Color(0xFF16A34A); // not in Figma — kit default
   static const info = Color(0xFF0284C7); // not in Figma — kit default
 
-  // ── Light (Figma) ─────────────────────────────────────────────────────
   static const background = Color(0xFFFFFFFF);
   static const surface = Color(0xFFFFFFFF); // cards, chips
   static const surfaceDim = Color(0xFFFFFFFF); // read card
@@ -36,7 +28,6 @@ abstract final class AppColors {
   static const toastBackground = Color(0xFF0F2530);
   static const toastForeground = Color(0xFFFFFFFF);
 
-  // ── Dark (Figma) ──────────────────────────────────────────────────────
   static const backgroundDark = Color(0xFF0F1416);
   static const surfaceDark = Color(0xFF171C1E);
   static const surfaceDimDark = Color(0xFF0A0F11);
@@ -54,6 +45,5 @@ abstract final class AppColors {
   static const toastForegroundDark = Color(0xFFDFE3E6);
   static const toastBorderDark = Color(0xFF3E484D);
 
-  /// Toast drop shadow colour (10% black).
   static const shadow = Color(0x1A000000);
 }

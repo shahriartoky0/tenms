@@ -57,6 +57,13 @@
       "minutesAgo": "{} মিনিট আগে",
       "hoursAgo": "{} ঘণ্টা আগে",
       "yesterday": "গতকাল"
+    },
+    "refreshFailed": "নোটিশ রিফ্রেশ করা যায়নি",
+    "saveUnreadFailed": "অপঠিত হিসেবে চিহ্নিত করা যায়নি",
+    "debug": {
+      "label": "ডিবাগ",
+      "failNextLoad": "পরের লোড ব্যর্থ",
+      "failNextSave": "পরের সেভ ব্যর্থ"
     }
   }
 }

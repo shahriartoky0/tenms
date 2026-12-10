@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import '../constants/app_values.dart';
 import '../utils/extensions.dart';
 
-/// Loading placeholder list (Figma "Main - Loading notices"): [count] rows of
-/// a 48 px rounded block and two pill bars, gently pulsing between the
-/// skeleton colours. Holds still when the OS asks for reduced motion.
+/// Pulsing placeholder rows; holds still when reduced motion is on.
 class AppSkeletonList extends StatefulWidget {
   const AppSkeletonList({super.key, this.count = 5, this.semanticLabel});
 

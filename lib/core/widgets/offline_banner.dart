@@ -6,10 +6,7 @@ import '../constants/app_text_styles.dart';
 import '../network/connectivity_service.dart';
 
 /// Slides a "No internet connection" strip over the top of the app while the
-/// device is offline. Requests made meanwhile wait and replay automatically
-/// (ConnectivityInterceptor), so the user never has to "try again".
-///
-/// Wrap it around the app in `MaterialApp.builder`.
+/// device is offline. Wrap it around the app in `MaterialApp.builder`.
 class OfflineBanner extends StatefulWidget {
   const OfflineBanner({
     super.key,
@@ -73,7 +70,7 @@ class _OfflineBannerState extends State<OfflineBanner> {
                   const SizedBox(width: 8),
                   Text(
                     widget.message,
-                    style: AppTextStyles.labelMedium.copyWith(
+                    style: AppTextStyles.labelLarge.copyWith(
                       color: Theme.of(context).colorScheme.onError,
                     ),
                   ),

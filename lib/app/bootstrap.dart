@@ -29,7 +29,9 @@ Future<void> bootstrap(AppEnvironment env) async {
   await initializeDateFormatting();
 
   await configureDependencies(env);
-  sl<Logger>().i('Starting in ${env.key} → ${env.baseUrl}');
+  sl<Logger>().i(
+    'Starting in ${env.key} → ${env.baseUrl} (mock API: ${env.useMockApi})',
+  );
 
   await _dropCacheIfEnvironmentChanged(env);
 

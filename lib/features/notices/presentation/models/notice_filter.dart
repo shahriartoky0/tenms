@@ -1,5 +1,5 @@
-import 'notice_category.dart';
-import 'notice_item.dart';
+import '../../domain/entities/notice_category.dart';
+import '../../domain/entities/notice.dart';
 
 /// The filter chips above the list.
 enum NoticeFilter {
@@ -19,11 +19,10 @@ enum NoticeFilter {
 
 /// The notices to show for [filter].
 ///
-/// Under [NoticeFilter.unread], the card the user just opened ([openId])
-/// stays visible even though opening marked it read — otherwise it would
-/// vanish from under their finger.
-List<NoticeItem> applyFilter(
-  List<NoticeItem> notices,
+/// Under [NoticeFilter.unread] the open card ([openId]) stays, so it doesn't
+/// vanish as opening marks it read.
+List<Notice> applyFilter(
+  List<Notice> notices,
   NoticeFilter filter, {
   String? openId,
 }) => switch (filter) {
