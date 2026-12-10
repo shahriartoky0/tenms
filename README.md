@@ -24,12 +24,13 @@ Built with Flutter against a **mock API**. There is no backend and no login.
 | <img src="appshots/screenshots/light/error_state.png" width="220" alt=""> | <img src="appshots/screenshots/light/localization_bn.png" width="220" alt=""> |
 | Load failed; Retry | Switched in the app (বাং / EN) |
 
-<!-- Add these images once captured, then un-comment:
-| Opened in place | Save failed | Empty | All caught up |
-|:---:|:---:|:---:|:---:|
-| <img src="appshots/screenshots/light/opened.png" width="220" alt=""> | <img src="appshots/screenshots/light/save_failed.png" width="220" alt=""> | <img src="appshots/screenshots/light/empty.png" width="220" alt=""> | <img src="appshots/screenshots/light/caught_up.png" width="220" alt=""> |
-| Tap opens and marks read | Rolled back; RETRY toast | No notices yet | Unread filter, none left |
--->
+| Opened in place | Save failed | All caught up |
+|:---:|:---:|:---:|
+| <img src="appshots/screenshots/light/notice_opened.png" width="220" alt=""> | <img src="appshots/screenshots/light/failed_save.png" width="220" alt=""> | <img src="appshots/screenshots/light/all_caught_up.png" width="220" alt=""> |
+| Tap opens and marks read | Rolled back; RETRY toast | Unread filter, none left |
+
+The **Empty** state ("No notices yet") has no screenshot. It shows only when the feed returns zero
+notices, and the mock always returns 12. Widget tests cover it.
 
 **Dark**
 
@@ -80,8 +81,8 @@ A small **debug footer** sits at the bottom of the list. It has two switches:
 - **Fail next save:** the next read or unread save fails. The notice rolls back and a toast offers
   **RETRY**.
 
-Each switch fails **once**, then turns itself off. A switch you turn on is remembered on the device. It
-is turned off when the failure happens or when you tap it again.
+Each switch fails **once**, then turns itself off. Tap it again to turn it off before it fires. The
+switches live in memory only, so an app restart turns both off.
 
 ---
 

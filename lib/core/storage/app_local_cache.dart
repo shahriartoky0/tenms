@@ -3,7 +3,7 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'local_cache.dart';
 
 /// [LocalCache] on a Hive CE box of strings. Hive CE is the maintained,
-/// API-compatible fork of `hive` (which OneChat uses). Values are JSON
+/// API-compatible fork of the original `hive` package. Values are JSON
 /// strings, so no TypeAdapters/codegen are needed; add typed boxes with
 /// adapters only where measured performance calls for it.
 class AppLocalCache implements LocalCache {
