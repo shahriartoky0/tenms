@@ -15,18 +15,18 @@ let the guided flow do it, one step at a time, after each step is actually done 
 
 ## A. Team-Lead rollout (one-time, for the repo)
 
-- **Owner (Team Lead):** ‹name›
-- **Started:** ‹date›   **Completed:** ‹date›
+- **Owner (Team Lead):** TaghyeerShahriarToky (`shahriartoky555`)
+- **Started:** 10-Dec-2026   **Completed:** ‹date›
 
 | # | Step | Status | Verified by TL |
 |---|------|--------|----------------|
-| T1 | Preconditions & git-tracking (kit at repo root; gitignore incl. force-track verified; scripts executable; existing `CLAUDE.md`/`settings.json` merged) | ☐ | ☐ |
-| T2 | Team-Lead identity created (`.claude/identity.local`) | ☐ | ☐ |
-| T3 | Project conventions confirmed against the codebase (`CLAUDE.md` §0 product line + `project-conventions` skill) | ☐ pre-filled by starter kit | ☐ |
-| T4 | Generic Flutter skills reviewed/tailored (`flutter-architecture`, `flutter-principles`, `flutter-scalability`) | ☐ | ☐ |
-| T5 | Module BRDs seeded (product overview confirmed + one example module BRD created) | ☐ | ☐ |
-| T6 | Agent operating principles confirmed (`CLAUDE.md` §3 reflects how agents should work here) | ☐ | ☐ |
-| T7 | Shared files committed (NOT any `identity.local`) | ☐ | ☐ |
+| T1 | Preconditions & git-tracking (kit at repo root; gitignore incl. force-track verified; scripts executable; existing `CLAUDE.md`/`settings.json` merged) | ☑ 10-Dec-2026 | ☑ |
+| T2 | Team-Lead identity created (`.claude/identity.local`) | ☑ 10-Dec-2026 | ☑ |
+| T3 | Project conventions confirmed against the codebase (`CLAUDE.md` §0 product line + `project-conventions` skill) | ☑ 10-Dec-2026 — aligned to `docs/assessment-brief.pdf`, ADR 0003 | ☑ plan approved |
+| T4 | Generic Flutter skills reviewed/tailored (`flutter-architecture`, `flutter-principles`, `flutter-scalability`) | ☑ 10-Dec-2026 | ☑ plan approved |
+| T5 | Module BRDs seeded (product overview confirmed + one example module BRD created) | ☑ 10-Dec-2026 — `00-product-overview.md` + `01-notices.md` | ☑ plan approved |
+| T6 | Agent operating principles confirmed (`CLAUDE.md` §3 reflects how agents should work here) | ☑ 10-Dec-2026 — §3 unchanged; §8 adds the AI prompt log rule | ☑ plan approved |
+| T7 | Shared files committed (NOT any `identity.local`) | ☑ 10-Dec-2026 | ☑ |
 | T8 | Hook verified (identity block appears on a fresh session) + rollout announced to devs | ☐ | ☐ |
 
 **Verifying git-tracking (T1/T8).** Use `git check-ignore <path>` **without** `-v`:
@@ -49,3 +49,4 @@ Append one row per developer as they onboard (the flow does this for you).
 | Developer (slug) | Date | Identity set | Hook approved & verified |
 |------------------|------|--------------|--------------------------|
 | ‹example: janedev› | ‹date› | ☐ | ☐ |
+| shahriartoky555 (Team Lead) | 10-Dec-2026 | ☑ | ☐ restart pending |
