@@ -1,0 +1,15 @@
+{
+  "$comment": "TEAM KIT — shared, committed Claude Code config. The SessionStart hook injects each developer's identity so session logs go to the right per-person folder. If your repo already has a .claude/settings.json, MERGE the 'hooks' block into it rather than overwriting. Per-developer overrides belong in .claude/settings.local.json (gitignored), never here.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/scripts/session-start.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

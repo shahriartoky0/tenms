@@ -1,0 +1,23 @@
+# ---------------------------------------------------------------------------
+# identity.local — WHO THIS MACHINE IS. One per developer.
+#
+# Copy this file to `.claude/identity.local` (same folder) and fill it in.
+# `.claude/identity.local` is GITIGNORED — it never gets committed, so it can
+# never cause a merge conflict, and it is the "value on the local device" that
+# tells Claude which person's session folder to log to.
+#
+# Fastest path: just ask Claude "set me up with the team kit" — it will create
+# this file for you from your `git config`. See SETUP.md.
+# ---------------------------------------------------------------------------
+
+# Short, unique, lowercase handle. Becomes your session folder:
+#   .claude/sessions/<DEV_SLUG>/<date>.md
+# Keep it stable — changing it later splits your history. Use the same slug the
+# team agreed on (usually your git email's local-part, e.g. "janedev").
+DEV_SLUG=janedev
+
+# Your display name (used in logs and suggested commit trailers).
+DEV_NAME="Jane Developer"
+
+# Your email (used only for attribution; should match your git config).
+DEV_EMAIL=jane@example.com

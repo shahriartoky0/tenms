@@ -1,0 +1,4 @@
+#include "Generated.xcconfig"
+
+// Written by scripts/switch-to-<env>.sh. Never set FLUTTER_TARGET here.
+#include? "Environment.xcconfig"

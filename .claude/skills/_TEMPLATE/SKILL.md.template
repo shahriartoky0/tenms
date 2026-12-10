@@ -1,0 +1,40 @@
+---
+name: replace-with-kebab-case-name
+description: >-
+  ONE or TWO sentences — WHAT this skill covers and WHEN to use it. This line is
+  how the agent decides to load the skill, so pack it with real trigger words
+  (feature names, file types, tasks). Be specific, not generic.
+---
+
+# ‹Title›
+
+‹1–3 sentences: what this skill is for.›
+
+> Create a new skill from this template:
+> `mkdir .claude/skills/<new-name> && cp .claude/skills/_TEMPLATE/SKILL.md.template .claude/skills/<new-name>/SKILL.md`
+>
+> The file is named `SKILL.md.template` on purpose — Claude Code registers every
+> `.claude/skills/*/SKILL.md`, so a template named `SKILL.md` would load as a live
+> skill called `replace-with-kebab-case-name`. **Your copy must be named `SKILL.md`**
+> to be discovered; this original must not be.
+>
+> Then fill everything in and delete these guidance quotes. Follow the
+> **authoring-skills** guide; run its checklist before committing.
+
+## When to use / not use
+- **Use when:** ‹concrete situations that should trigger this skill›
+- **Don't use when:** ‹boundaries, so it doesn't fire wrongly›
+
+## Guidance
+‹The actual rules/patterns. Imperative voice. Show the preferred pattern first,
+then the anti-pattern. Link to real files in this repo instead of pasting code.
+Keep it to durable method/target — no status, no bugs, no secrets.›
+
+```text
+✅ preferred:  ‹short example›
+❌ avoid:      ‹short anti-pattern›
+```
+
+## Checklist  ‹optional — great for review-style skills›
+- [ ] ‹...›
+- [ ] ‹...›

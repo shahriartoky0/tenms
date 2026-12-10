@@ -1,0 +1,82 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ / VS Code
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/*
+!.vscode/launch.json
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication / obfuscation
+app.*.symbols
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Signing — never commit keystores or their passwords
+/android/key.properties
+*.jks
+*.keystore
+
+# Starter kit: merge files from `create_app add/reconfigure`
+*.kit-new
+
+# =====================================================================
+# Claude Team Kit — keep at the END so these rules win.
+# See TEAM-KIT.md / SETUP.md.
+# =====================================================================
+
+# --- 1) Per-developer LOCAL files — never commit these ---
+.claude/identity.local
+.claude/settings.local.json
+.claude/*.local
+
+# --- 2) FORCE-TRACK the kit's shared files (in case a parent rule ignores .claude) ---
+!CLAUDE.md
+!.claude/
+!.claude/settings.json
+!.claude/identity.local.example
+!.claude/scripts/
+!.claude/scripts/**
+!.claude/sessions/
+!.claude/sessions/**
+!.claude/skills/
+!.claude/skills/**
+
+# --- 3) Re-assert the local ignores (must come AFTER the negations above) ---
+.claude/identity.local
+.claude/settings.local.json
+
+# Claude Code worktrees — local scratch, never shared.
+.claude/worktrees/
+
+# Verify with git (no -v: with -v a negation rule is printed even for tracked files):
+#   git check-ignore .claude/settings.json   # prints nothing  → tracked
+#   git check-ignore .claude/identity.local  # prints the path → ignored
