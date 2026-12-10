@@ -7,8 +7,13 @@ If saving fails, the notice goes back to unread and a toast offers **RETRY**.
 Built with Flutter against a **mock API**. There is no backend and no login.
 
 - **AI prompt log:** [`docs/ai-prompts.md`](docs/ai-prompts.md). It lists every prompt, in order.
-- **Screen recording (30 s):** [▶ `appshots/recording.mp4`](appshots/recording.mp4)
+- **Screen recording:** plays below; the file is also at [`appshots/recording.mp4`](appshots/recording.mp4).
 - **Screenshots:** below. The full-size images are in [`appshots/screenshots`](appshots/screenshots).
+
+### Screen recording
+
+<!-- Paste the GitHub user-attachments video link on the next line (its own line, nothing else). -->
+PASTE_VIDEO_LINK_HERE
 
 ### Screenshots
 
