@@ -8,6 +8,7 @@ import '../../domain/entities/notice.dart';
 import '../models/notice_filter.dart';
 import '../providers/mock_failure_switch_provider.dart';
 import '../providers/notices_controller.dart';
+import '../providers/notices_state.dart';
 import '../widgets/notice_filter_bar.dart';
 import '../widgets/notices_debug_footer.dart';
 import '../widgets/notices_empty_view.dart';
@@ -31,6 +32,7 @@ class NoticesPage extends ConsumerStatefulWidget {
 class _NoticesPageState extends ConsumerState<NoticesPage> {
   NoticeFilter _filter = NoticeFilter.all;
   String? _openId;
+  bool _entrancePlayed = false;
 
   NoticesController get _controller =>
       ref.read(noticesControllerProvider.notifier);
@@ -96,6 +98,46 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
     Locale(context.locale.languageCode == 'bn' ? 'en' : 'bn'),
   );
 
+  /// The content under the filters. Keys change only when the kind of content
+  /// (or the filter) changes, so the switcher cross-fades just those moments.
+  Widget _body(AsyncValue<NoticesState> notices, List<Notice> visible) {
+    final data = notices.value;
+    if (data == null) {
+      if (notices.isLoading) {
+        return const NoticesLoadingView(key: ValueKey('loading'));
+      }
+      return NoticesErrorView(
+        key: const ValueKey('error'),
+        onRetry: _controller.retry,
+      );
+    }
+    if (data.notices.isEmpty) {
+      return NoticesEmptyView(
+        key: const ValueKey('empty'),
+        onRefresh: _onRefresh,
+      );
+    }
+    if (visible.isEmpty) {
+      return NoticesEmptyView(
+        key: ValueKey('caughtUp-${_filter.name}'),
+        caughtUp: _filter == NoticeFilter.unread,
+        onRefresh: _onRefresh,
+      );
+    }
+    final animateEntrance = !_entrancePlayed;
+    _entrancePlayed = true;
+    return NoticesList(
+      key: ValueKey('list-${_filter.name}'),
+      notices: visible,
+      now: data.serverTime,
+      openId: _openId,
+      animateEntrance: animateEntrance,
+      onRefresh: _onRefresh,
+      onTap: _onTap,
+      onToggleRead: _onToggleRead,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final notices = ref.watch(noticesControllerProvider);
@@ -138,28 +180,14 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
                 const SizedBox(height: AppSpacing.lg),
               ],
               Expanded(
-                child: switch (data) {
-                  null when notices.isLoading => const NoticesLoadingView(),
-                  null when notices.hasError => NoticesErrorView(
-                    onRetry: _controller.retry,
+                child: AnimatedSwitcher(
+                  duration: AppDurations.normal,
+                  layoutBuilder: (current, previous) => Stack(
+                    fit: StackFit.expand,
+                    children: [...previous, ?current],
                   ),
-                  null => const NoticesLoadingView(),
-                  _ when data.notices.isEmpty => NoticesEmptyView(
-                    onRefresh: _onRefresh,
-                  ),
-                  _ when visible.isEmpty => NoticesEmptyView(
-                    caughtUp: _filter == NoticeFilter.unread,
-                    onRefresh: _onRefresh,
-                  ),
-                  _ => NoticesList(
-                    notices: visible,
-                    now: data.serverTime,
-                    openId: _openId,
-                    onRefresh: _onRefresh,
-                    onTap: _onTap,
-                    onToggleRead: _onToggleRead,
-                  ),
-                },
+                  child: _body(notices, visible),
+                ),
               ),
               if (failures != null) NoticesDebugFooter(failures: failures),
             ],

@@ -10,7 +10,7 @@ import '../models/notice_feed_model.dart';
 /// Throws the core exception hierarchy; the repository turns that into a
 /// `Failure`.
 class NoticesRemoteDataSource extends BaseRemoteDataSource {
-  NoticesRemoteDataSource(super.dio);
+  NoticesRemoteDataSource(super.dio, super.logger);
 
   /// Don't hold the request waiting for the network to return: the screen
   /// shows its error state with Retry instead (brief → Error state), and a

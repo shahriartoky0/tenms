@@ -2,6 +2,15 @@
 
 A new Flutter project.
 
+## Download the APK
+
+Every push or merged PR into `master` builds a release APK through GitHub Actions
+(`.github/workflows/release-apk.yml`) and publishes it as a GitHub Release.
+
+- **Latest build:** <https://github.com/shahriartoky0/tenms/releases/latest>
+- Each run's summary on the Actions tab also shows the direct download link.
+- The APK is signed with the debug key. Sideload it; it is not ready for the Play Store.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

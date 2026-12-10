@@ -19,7 +19,7 @@ lib/
   core/
     config/                      app_environment.dart (ALL URLs), active_environment.dart (generated), app_logger.dart
     di/injection.dart            get_it `sl`, configureDependencies()
-    network/                     dio_client.dart, interceptors/ (platform header, connectivity, logging),
+    network/                     dio_client.dart, interceptors/ (platform header, connectivity), api_call_site.dart,
                                  connectivity_service.dart, network_error_handler.dart, exceptions/, api_endpoints.dart,
                                  mock/mock_failure_switch.dart (debug "fail next load / save")
     error/                       failures.dart, guard.dart
@@ -79,8 +79,8 @@ lib/
 - **One `Dio`** (`DioClient.create`), injected into every datasource via `BaseRemoteDataSource`.
   Never `Dio()` in a feature. Never build URLs by hand: paths in `ApiEndpoints`, hosts in
   `AppEnvironment`.
-- Interceptors (once, in order): platform header → `ConnectivityInterceptor` (offline: wait & replay)
-  → logging (debug). No auth interceptor — the app has no login (ADR 0004).
+- Interceptors (once, in order): platform header → `ConnectivityInterceptor` (offline: wait & replay).
+  No auth interceptor (the app has no login, ADR 0004) and no logging interceptor (ADR 0008).
 - Non-idempotent mutations: `Options(extra: {ConnectivityInterceptor.retryOnReconnect: false})`.
 
 ## 4b. Mock API (no real backend)
@@ -98,7 +98,8 @@ lib/
   adapter, so the next `GET` reflects a successful save.
 - Latency is **one named constant** (`kMockLatency = Duration(seconds: 5)` — ADR 0003). **No random
   errors:** `MockFailureSwitch` (core DI singleton) arms "fail the next load" / "fail the next save"
-  exactly once (503); the screen's debug footer toggles it via `mockFailureSwitchProvider`.
+  exactly once (503); the screen's debug footer toggles it via `mockFailureSwitchProvider`. The switches
+  persist in `LocalCache` (`debug.mock_failures`) and are restored in `configureDependencies` before features.
 - Paths go in `ApiEndpoints`; the adapter is registered only through DI, never `new`-ed in a feature.
 
 ## 5. Errors
@@ -127,6 +128,13 @@ lib/
 
 ## 8. Logging, config, environments
 - Log with the injected `Logger` (`sl<Logger>()`); it is off in release. No `print` (lint `avoid_print`).
+- **API calls are logged in ONE place, `BaseRemoteDataSource.callApi`** (ADR 0008): every remote
+  datasource extends it, takes `(dio, logger)`, and passes the Dio call **un-awaited**:
+  `await callApi(dio.get<Object?>(path))`. Each dump opens with 📍 Controller / Use case / Repository /
+  Datasource lines, read from the stack by `ApiCallSite` (matches `/presentation/providers/`,
+  `/domain/usecases/`, `/data/repositories/`, `/data/datasources/` under `package:tenms/features/`; keep
+  those folder names). Dumps are debug-only. Never add a Dio `LogInterceptor`/`PrettyDioLogger`; never
+  call Dio outside `callApi`; add any new secret field to `_sensitiveKeys` (case-insensitive, any depth).
 - Environments: `AppEnvironment` enum (`baseUrl`, `enableLogging`, `useMockApi`) + `scripts/envs.conf`. Switch with `scripts/switch-to-<env>.sh`
   / `scripts/run.sh <env>`; release builds via `scripts/build.sh <env> <target>` (runs `check-env.sh`).
   `active_environment.dart` is generated — commit only the `dev` version.

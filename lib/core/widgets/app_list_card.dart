@@ -41,6 +41,7 @@ class AppListCard extends StatelessWidget {
       expanded: body == null ? null : expanded,
       child: Material(
         color: emphasized ? colors.surface : palette.surfaceDim,
+        animationDuration: AppDurations.fast,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.lg),
           side: BorderSide(color: expanded ? colors.primary : palette.border),
@@ -65,13 +66,14 @@ class AppListCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              title,
-                              style: text.titleMedium?.copyWith(
+                            AnimatedDefaultTextStyle(
+                              duration: AppDurations.fast,
+                              style: text.titleMedium!.copyWith(
                                 color: emphasized
                                     ? colors.onSurface
                                     : palette.textSecondary,
                               ),
+                              child: Text(title),
                             ),
                             Text(
                               subtitle,
@@ -82,10 +84,29 @@ class AppListCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (trailing != null) ...[
-                        const SizedBox(width: AppSpacing.md),
-                        trailing!,
-                      ],
+                      AnimatedSize(
+                        duration: AppDurations.fast,
+                        child: AnimatedSwitcher(
+                          duration: AppDurations.fast,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: ScaleTransition(
+                                  scale: animation,
+                                  child: child,
+                                ),
+                              ),
+                          child: trailing == null
+                              ? const SizedBox.shrink()
+                              : Padding(
+                                  key: const ValueKey('trailing'),
+                                  padding: const EdgeInsetsDirectional.only(
+                                    start: AppSpacing.md,
+                                  ),
+                                  child: trailing,
+                                ),
+                        ),
+                      ),
                     ],
                   ),
                   if (showBody) ...[

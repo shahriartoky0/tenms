@@ -27,14 +27,19 @@ Future<void> configureDependencies(AppEnvironment env) async {
     ..registerSingleton<AppEnvironment>(env)
     ..registerSingleton<Logger>(createAppLogger(enabled: env.enableLogging))
     ..registerSingleton<ConnectivityService>(ConnectivityPlusService())
-    ..registerSingleton<MockFailureSwitch>(MockFailureSwitch())
     ..registerLazySingleton<Dio>(
-      () => DioClient.create(env: env, connectivity: sl(), logger: sl()),
+      () => DioClient.create(env: env, connectivity: sl()),
     );
 
   final cache = AppLocalCache();
   await cache.init();
   sl.registerSingleton<LocalCache>(cache);
+
+  // Restored before any feature loads, so a "fail next load" armed before a
+  // restart hits the first load.
+  final failures = MockFailureSwitch(store: cache);
+  await failures.restore();
+  sl.registerSingleton<MockFailureSwitch>(failures);
 
   // ── features ──────────────────────────────────────────────────────────────
   setupNoticesDependencies(env);

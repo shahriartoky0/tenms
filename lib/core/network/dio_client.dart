@@ -1,20 +1,17 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kReleaseMode;
-import 'package:logger/logger.dart';
 
 import '../config/app_environment.dart';
 import 'connectivity_service.dart';
 import 'interceptors/connectivity_interceptor.dart';
-import 'interceptors/logging_interceptor.dart';
 import 'interceptors/platform_header_interceptor.dart';
 
 /// Builds the app's ONE configured [Dio]. Registered once in DI; every remote
 /// datasource gets it injected. Interceptors are added here, once — never
 /// cleared/re-added per call.
 ///
-/// Order: platform header → offline wait/retry → logging (debug only, last so
-/// it sees the final headers). There is no auth interceptor: the app has no
-/// login (see ADR 0004).
+/// Order: platform header → offline wait/retry. There is no auth interceptor
+/// (the app has no login, ADR 0004) and no logging interceptor: API traffic is
+/// logged in one place, `BaseRemoteDataSource.callApi` (ADR 0008).
 abstract final class DioClient {
   static BaseOptions _options(AppEnvironment env) => BaseOptions(
     baseUrl: env.baseUrl,
@@ -33,7 +30,6 @@ abstract final class DioClient {
   static Dio create({
     required AppEnvironment env,
     required ConnectivityService connectivity,
-    required Logger logger,
   }) {
     final dio = Dio(_options(env));
     dio.interceptors.addAll([
@@ -42,7 +38,6 @@ abstract final class DioClient {
         connectivity: connectivity,
         retryClient: bare(env),
       ),
-      if (!kReleaseMode && env.enableLogging) LoggingInterceptor(logger),
     ]);
     return dio;
   }

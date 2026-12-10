@@ -24,10 +24,18 @@ class AppCountBadge extends StatelessWidget {
         color: colors.primaryContainer,
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
-      child: Text(
-        label,
-        style: context.textTheme.labelLarge?.copyWith(
-          color: colors.onPrimaryContainer,
+      child: AnimatedSwitcher(
+        duration: AppDurations.fast,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(scale: animation, child: child),
+        ),
+        child: Text(
+          label,
+          key: ValueKey(label),
+          style: context.textTheme.labelLarge?.copyWith(
+            color: colors.onPrimaryContainer,
+          ),
         ),
       ),
     );

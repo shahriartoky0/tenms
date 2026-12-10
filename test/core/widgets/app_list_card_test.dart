@@ -49,11 +49,11 @@ void main() {
         await tester.pumpWidget(
           wrapInApp(_card(emphasized: false), theme: theme),
         );
-        final title = tester.widget<Text>(find.text('Exam routine published'));
-        expect(
-          title.style!.color,
-          theme.extension<AppPalette>()!.textSecondary,
-        );
+        await tester.pumpAndSettle();
+        final style = DefaultTextStyle.of(
+          tester.element(find.text('Exam routine published')),
+        ).style;
+        expect(style.color, theme.extension<AppPalette>()!.textSecondary);
       });
     });
   }

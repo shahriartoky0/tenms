@@ -1,24 +1,17 @@
-// ╔══════════════════════════════════════════════════════════════════════════╗
-// ║                    A N I M A T E   X                                    ║
-// ║              Production-Grade Flutter Animation Library                 ║
-// ║                                                                          ║
-// ║  Drop this single file into your project and animate anything with a    ║
-// ║  simple dot-notation API:                                                ║
-// ║                                                                          ║
-// ║    Text('Hello').fadeIn()                                                ║
-// ║    Icon(Icons.star).spin()                                               ║
-// ║    MyCard().slideIn(from: SlideDirection.bottom, fade: true)             ║
-// ║    MyWidget().scaleIn().fadein()   // ← chain by nesting                ║
-// ║                                                                          ║
-// ║  Manual control:                                                         ║
-// ║    final ctrl = AnimXController();                                       ║
-// ║    MyWidget().bounce(controller: ctrl, autoPlay: false);                 ║
-// ║    ctrl.play(); ctrl.pause(); ctrl.reverse(); ctrl.reset();              ║
-// ╚══════════════════════════════════════════════════════════════════════════╝
+// AnimateX — declarative widget animations with a dot-notation API:
+//
+//   Text('Hello').fadeIn()
+//   Icon(Icons.sync).spin()
+//   MyCard().slideIn(from: SlideDirection.down, fade: true)
+//
+// Every animation respects the OS "reduce motion" setting: one-shot
+// animations jump to their end state, repeating ones stay at rest.
 
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // ENUMS
@@ -55,41 +48,27 @@ enum RepeatMode {
 // EXTERNAL ANIMATION CONTROLLER
 // ══════════════════════════════════════════════════════════════════════════════
 
-enum _Trigger { play, pause, reverse, reset }
+/// What an [AnimXController] last asked for.
+enum AnimXTrigger { play, pause, reverse, reset }
 
 /// Externally trigger any AnimateX animation.
 ///
 /// ```dart
 /// final ctrl = AnimXController();
-///
-/// MyWidget().fadeIn(controller: ctrl, autoPlay: false)
-///
-/// ElevatedButton(
-///   onPressed: ctrl.play,
-///   child: Text('Play'),
-/// )
+/// MyWidget().fadeIn(controller: ctrl, autoPlay: false);
+/// ElevatedButton(onPressed: ctrl.play, child: const Text('Play'));
 /// ```
 class AnimXController extends ChangeNotifier {
-  _Trigger _trigger = _Trigger.reset;
-  _Trigger get trigger => _trigger;
+  AnimXTrigger _trigger = AnimXTrigger.reset;
+  AnimXTrigger get trigger => _trigger;
 
-  void play() {
-    _trigger = _Trigger.play;
-    notifyListeners();
-  }
+  void play() => _set(AnimXTrigger.play);
+  void pause() => _set(AnimXTrigger.pause);
+  void reverse() => _set(AnimXTrigger.reverse);
+  void reset() => _set(AnimXTrigger.reset);
 
-  void pause() {
-    _trigger = _Trigger.pause;
-    notifyListeners();
-  }
-
-  void reverse() {
-    _trigger = _Trigger.reverse;
-    notifyListeners();
-  }
-
-  void reset() {
-    _trigger = _Trigger.reset;
+  void _set(AnimXTrigger trigger) {
+    _trigger = trigger;
     notifyListeners();
   }
 }
@@ -103,7 +82,6 @@ typedef _Builder = Widget Function(Widget child, double t);
 
 class _AnimBase extends StatefulWidget {
   const _AnimBase({
-    super.key,
     required this.child,
     required this.builder,
     this.duration = const Duration(milliseconds: 600),
@@ -131,77 +109,143 @@ class _AnimBase extends StatefulWidget {
 
 class _AnimBaseState extends State<_AnimBase>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _anim;
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  );
+  late CurvedAnimation _anim = CurvedAnimation(
+    parent: _ctrl,
+    curve: widget.curve,
+  );
+  Timer? _delay;
+  bool _reduceMotion = false;
+  bool _started = false;
 
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: widget.duration);
-    _anim = CurvedAnimation(parent: _ctrl, curve: widget.curve);
-
     _ctrl.addStatusListener(_onStatus);
     widget.controller?.addListener(_onExternalTrigger);
-
-    if (widget.autoPlay) _scheduleStart();
   }
 
-  void _scheduleStart() {
-    if (widget.delay == Duration.zero) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _ctrl.forward();
-      });
-    } else {
-      Future.delayed(widget.delay, () {
-        if (mounted) _ctrl.forward();
-      });
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final changed = reduce != _reduceMotion;
+    _reduceMotion = reduce;
+    if (!_started) {
+      _started = true;
+      // A controller told to play before this mounted still counts.
+      if (widget.autoPlay || widget.controller?.trigger == AnimXTrigger.play) {
+        _scheduleStart();
+      }
+    } else if (changed && reduce) {
+      _settle();
     }
   }
 
-  void _onStatus(AnimationStatus status) {
+  @override
+  void didUpdateWidget(_AnimBase old) {
+    super.didUpdateWidget(old);
+    if (old.controller != widget.controller) {
+      old.controller?.removeListener(_onExternalTrigger);
+      widget.controller?.addListener(_onExternalTrigger);
+    }
+    // A new duration applies to the next run: changing it under a pending
+    // delay would make that entrance snap instead of animate.
+    if (old.duration != widget.duration &&
+        !_ctrl.isAnimating &&
+        !(_delay?.isActive ?? false)) {
+      _ctrl.duration = widget.duration;
+    }
+    if (old.curve != widget.curve) {
+      _anim.dispose();
+      _anim = CurvedAnimation(parent: _ctrl, curve: widget.curve);
+    }
+    if (old.repeatMode != widget.repeatMode && _ctrl.isAnimating) _play();
+  }
+
+  void _scheduleStart() {
+    if (_reduceMotion) return _settle();
+    if (widget.delay == Duration.zero) return _play();
+    _delay = Timer(widget.delay, () {
+      if (mounted) _play();
+    });
+  }
+
+  void _play() {
+    if (_reduceMotion) return _settle();
     switch (widget.repeatMode) {
-      case RepeatMode.loop:
-        if (status == AnimationStatus.completed) {
-          _ctrl
-            ..reset()
-            ..forward();
-        }
-      case RepeatMode.pingPong:
-        if (status == AnimationStatus.completed) _ctrl.reverse();
-        if (status == AnimationStatus.dismissed) _ctrl.forward();
       case RepeatMode.none:
-        if (status == AnimationStatus.completed) widget.onComplete?.call();
+        _ctrl.forward();
+      case RepeatMode.loop:
+        _ctrl.repeat();
+      case RepeatMode.pingPong:
+        _ctrl.repeat(reverse: true);
+    }
+  }
+
+  /// Reduced motion: one-shot animations show their end state, repeating
+  /// ones rest at the start.
+  void _settle() {
+    _delay?.cancel();
+    _ctrl.stop();
+    _ctrl.value = widget.repeatMode == RepeatMode.none ? 1 : 0;
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (widget.repeatMode == RepeatMode.none &&
+        status == AnimationStatus.completed) {
+      final onComplete = widget.onComplete;
+      if (onComplete == null) return;
+      // Reduced motion completes during didChangeDependencies; a callback
+      // that calls setState must not run mid-build.
+      if (SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks) {
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (mounted) onComplete();
+        });
+      } else {
+        onComplete();
+      }
     }
   }
 
   void _onExternalTrigger() {
     if (!mounted) return;
     switch (widget.controller!.trigger) {
-      case _Trigger.play:
-        _ctrl.forward();
-      case _Trigger.pause:
+      case AnimXTrigger.play:
+        _play();
+      case AnimXTrigger.pause:
         _ctrl.stop();
-      case _Trigger.reverse:
-        _ctrl.reverse();
-      case _Trigger.reset:
+      case AnimXTrigger.reverse:
+        if (_reduceMotion) {
+          _ctrl.value = 0;
+        } else {
+          _ctrl.reverse();
+        }
+      case AnimXTrigger.reset:
+        _delay?.cancel();
         _ctrl.reset();
     }
   }
 
   @override
   void dispose() {
+    _delay?.cancel();
     widget.controller?.removeListener(_onExternalTrigger);
+    _anim.dispose();
     _ctrl.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _ctrl,
-        // Pass child through AnimatedBuilder for rebuild optimisation
-        child: widget.child,
-        builder: (_, child) => widget.builder(child!, _anim.value),
-      );
+    animation: _anim,
+    child: widget.child,
+    builder: (_, child) => widget.builder(child!, _anim.value),
+  );
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -246,7 +290,6 @@ double _kfLerp(List<List<double>> kf, double t, int valueIndex) {
 // ══════════════════════════════════════════════════════════════════════════════
 
 extension AnimateX on Widget {
-
   // ─────────────────────────────────────────────────────────────────────────
   // █ FADE
   // ─────────────────────────────────────────────────────────────────────────
@@ -265,19 +308,18 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) =>
-            Opacity(opacity: _lerp(from, 1.0, t).clamp(0, 1), child: child),
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) =>
+        Opacity(opacity: _lerp(from, 1.0, t).clamp(0, 1), child: child),
+    child: this,
+  );
 
   /// Fades the widget out from 1.0 to [to] opacity.
   Widget fadeOut({
@@ -289,19 +331,18 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) =>
-            Opacity(opacity: _lerp(1.0, to, t).clamp(0, 1), child: child),
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) =>
+        Opacity(opacity: _lerp(1.0, to, t).clamp(0, 1), child: child),
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ SLIDE
@@ -313,7 +354,7 @@ extension AnimateX on Widget {
   /// Set [fade] to also fade in while sliding.
   ///
   /// ```dart
-  /// MyCard().slideIn(from: SlideDirection.bottom, fade: true)
+  /// MyCard().slideIn(from: SlideDirection.down, fade: true)
   /// ```
   Widget slideIn({
     SlideDirection from = SlideDirection.left,
@@ -339,8 +380,10 @@ extension AnimateX on Widget {
       builder: (child, t) {
         final dx = _lerp(begin.dx, 0, t);
         final dy = _lerp(begin.dy, 0, t);
-        Widget w =
-            FractionalTranslation(translation: Offset(dx, dy), child: child);
+        final Widget w = FractionalTranslation(
+          translation: Offset(dx, dy),
+          child: child,
+        );
         return fade ? Opacity(opacity: t.clamp(0, 1), child: w) : w;
       },
       child: this,
@@ -372,8 +415,10 @@ extension AnimateX on Widget {
       builder: (child, t) {
         final dx = _lerp(0, end.dx, t);
         final dy = _lerp(0, end.dy, t);
-        Widget w =
-            FractionalTranslation(translation: Offset(dx, dy), child: child);
+        final Widget w = FractionalTranslation(
+          translation: Offset(dx, dy),
+          child: child,
+        );
         return fade ? Opacity(opacity: (1 - t).clamp(0, 1), child: w) : w;
       },
       child: this,
@@ -391,19 +436,18 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      slideIn(
-        from: from,
-        offset: offset,
-        fade: true,
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeat: repeat,
-        onComplete: onComplete,
-        controller: controller,
-      );
+  }) => slideIn(
+    from: from,
+    offset: offset,
+    fade: true,
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeat: repeat,
+    onComplete: onComplete,
+    controller: controller,
+  );
 
   /// Convenience: slide out with fade simultaneously.
   Widget slideFadeOut({
@@ -416,19 +460,18 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      slideOut(
-        to: to,
-        offset: offset,
-        fade: true,
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeat: repeat,
-        onComplete: onComplete,
-        controller: controller,
-      );
+  }) => slideOut(
+    to: to,
+    offset: offset,
+    fade: true,
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeat: repeat,
+    onComplete: onComplete,
+    controller: controller,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ SCALE
@@ -450,23 +493,25 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) {
-          final s = _lerp(from, 1.0, t).clamp(0.0, double.infinity);
-          Widget w =
-              Transform.scale(scale: s, alignment: alignment, child: child);
-          return fade ? Opacity(opacity: t.clamp(0, 1), child: w) : w;
-        },
-        child: this,
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) {
+      final s = _lerp(from, 1.0, t).clamp(0.0, double.infinity);
+      final Widget w = Transform.scale(
+        scale: s,
+        alignment: alignment,
+        child: child,
       );
+      return fade ? Opacity(opacity: t.clamp(0, 1), child: w) : w;
+    },
+    child: this,
+  );
 
   /// Scales the widget out from 1.0 to [to].
   Widget scaleOut({
@@ -480,23 +525,25 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) {
-          final s = _lerp(1.0, to, t).clamp(0.0, double.infinity);
-          Widget w =
-              Transform.scale(scale: s, alignment: alignment, child: child);
-          return fade ? Opacity(opacity: (1 - t).clamp(0, 1), child: w) : w;
-        },
-        child: this,
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) {
+      final s = _lerp(1.0, to, t).clamp(0.0, double.infinity);
+      final Widget w = Transform.scale(
+        scale: s,
+        alignment: alignment,
+        child: child,
       );
+      return fade ? Opacity(opacity: (1 - t).clamp(0, 1), child: w) : w;
+    },
+    child: this,
+  );
 
   /// Continuously pulses the scale between [min] and [max].
   ///
@@ -512,18 +559,17 @@ extension AnimateX on Widget {
     bool autoPlay = true,
     RepeatMode repeat = RepeatMode.pingPong,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        controller: controller,
-        builder: (child, t) =>
-            Transform.scale(scale: _lerp(min, max, t), child: child),
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    controller: controller,
+    builder: (child, t) =>
+        Transform.scale(scale: _lerp(min, max, t), child: child),
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ ZOOM (scale + fade combo)
@@ -539,21 +585,20 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) => Opacity(
-          opacity: t.clamp(0, 1),
-          child: Transform.scale(scale: _lerp(from, 1.0, t), child: child),
-        ),
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) => Opacity(
+      opacity: t.clamp(0, 1),
+      child: Transform.scale(scale: _lerp(from, 1.0, t), child: child),
+    ),
+    child: this,
+  );
 
   /// Zooms out: scales to [to] while fading to 0.
   Widget zoomOut({
@@ -565,21 +610,20 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) => Opacity(
-          opacity: (1 - t).clamp(0, 1),
-          child: Transform.scale(scale: _lerp(1.0, to, t), child: child),
-        ),
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) => Opacity(
+      opacity: (1 - t).clamp(0, 1),
+      child: Transform.scale(scale: _lerp(1.0, to, t), child: child),
+    ),
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ ROTATE
@@ -601,22 +645,21 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) => Transform.rotate(
-          angle: _lerp(fromTurns, toTurns, t) * 2 * math.pi,
-          alignment: alignment,
-          child: child,
-        ),
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) => Transform.rotate(
+      angle: _lerp(fromTurns, toTurns, t) * 2 * math.pi,
+      alignment: alignment,
+      child: child,
+    ),
+    child: this,
+  );
 
   /// Continuously spins the widget.
   ///
@@ -631,17 +674,16 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.loop,
     bool clockwise = true,
     AnimXController? controller,
-  }) =>
-      rotate(
-        fromTurns: 0,
-        toTurns: clockwise ? 1.0 : -1.0,
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeat: repeat,
-        controller: controller,
-      );
+  }) => rotate(
+    fromTurns: 0,
+    toTurns: clockwise ? 1.0 : -1.0,
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeat: repeat,
+    controller: controller,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ FLIP (3-D perspective)
@@ -661,28 +703,26 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) {
-          final angle = _lerp(math.pi, 0, t);
-          final m = _perspective3d();
-          if (axis == FlipAxis.y) {
-            m.rotateY(angle);
-          } else {
-            m.rotateX(angle);
-          }
-          return Transform(
-              alignment: Alignment.center, transform: m, child: child);
-        },
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) {
+      final angle = _lerp(math.pi, 0, t);
+      final m = _perspective3d();
+      if (axis == FlipAxis.y) {
+        m.rotateY(angle);
+      } else {
+        m.rotateX(angle);
+      }
+      return Transform(alignment: Alignment.center, transform: m, child: child);
+    },
+    child: this,
+  );
 
   /// Flips in from invisible (90°) to visible (0°).
   Widget flipIn({
@@ -694,37 +734,40 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) {
-          final angle = _lerp(math.pi / 2, 0, t);
-          final m = _perspective3d();
-          if (axis == FlipAxis.y) {
-            m.rotateY(angle);
-          } else {
-            m.rotateX(angle);
-          }
-          return Opacity(
-            opacity: t.clamp(0, 1),
-            child: Transform(
-                alignment: Alignment.center, transform: m, child: child),
-          );
-        },
-        child: this,
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) {
+      final angle = _lerp(math.pi / 2, 0, t);
+      final m = _perspective3d();
+      if (axis == FlipAxis.y) {
+        m.rotateY(angle);
+      } else {
+        m.rotateX(angle);
+      }
+      return Opacity(
+        opacity: t.clamp(0, 1),
+        child: Transform(
+          alignment: Alignment.center,
+          transform: m,
+          child: child,
+        ),
       );
+    },
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ BOUNCE
   // ─────────────────────────────────────────────────────────────────────────
 
-  /// Bounces the widget vertically.
+  /// Hops the widget up by [height] and lands it again — a parabolic arc, so
+  /// a loop never jumps between frames.
   ///
   /// ```dart
   /// MyAvatar().bounce(height: 24)
@@ -737,21 +780,20 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.loop,
     AnimXController? controller,
     VoidCallback? onComplete,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: Curves.bounceOut,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        controller: controller,
-        onComplete: onComplete,
-        builder: (child, t) => Transform.translate(
-          offset: Offset(0, -_lerp(0, height, t)),
-          child: child,
-        ),
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: Curves.linear,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    controller: controller,
+    onComplete: onComplete,
+    builder: (child, t) => Transform.translate(
+      offset: Offset(0, -height * 4 * t * (1 - t)),
+      child: child,
+    ),
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ SHAKE
@@ -773,26 +815,24 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: Curves.linear,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) {
-          // Decaying sine wave
-          final d =
-              math.sin(t * math.pi * oscillations) * distance * (1 - t);
-          return Transform.translate(
-            offset: horizontal ? Offset(d, 0) : Offset(0, d),
-            child: child,
-          );
-        },
-        child: this,
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: Curves.linear,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) {
+      // Decaying sine wave
+      final d = math.sin(t * math.pi * oscillations) * distance * (1 - t);
+      return Transform.translate(
+        offset: horizontal ? Offset(d, 0) : Offset(0, d),
+        child: child,
       );
+    },
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ WOBBLE (rotational shake)
@@ -808,22 +848,20 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: Curves.linear,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) {
-          final angle =
-              math.sin(t * math.pi * oscillations) * maxAngle * (1 - t);
-          return Transform.rotate(angle: angle, child: child);
-        },
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: Curves.linear,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) {
+      final angle = math.sin(t * math.pi * oscillations) * maxAngle * (1 - t);
+      return Transform.rotate(angle: angle, child: child);
+    },
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ SWING (pendulum, rotates around top)
@@ -839,27 +877,25 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: Curves.linear,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) {
-          final angle = math.sin(t * math.pi * oscillations) *
-              maxAngle *
-              (1 - t * 0.8);
-          return Transform(
-            alignment: Alignment.topCenter,
-            transform: Matrix4.identity()..rotateZ(angle),
-            child: child,
-          );
-        },
-        child: this,
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: Curves.linear,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) {
+      final angle =
+          math.sin(t * math.pi * oscillations) * maxAngle * (1 - t * 0.8);
+      return Transform(
+        alignment: Alignment.topCenter,
+        transform: Matrix4.identity()..rotateZ(angle),
+        child: child,
       );
+    },
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ HEARTBEAT
@@ -917,21 +953,21 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: Curves.linear,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) => Opacity(
-          opacity: (math.sin(t * math.pi * count * 2) >= 0) ? 1.0 : 0.0,
-          child: child,
-        ),
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: Curves.linear,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    // Half-periods: even = shown. Ends shown (t = 1 lands on 2 × count).
+    builder: (child, t) => Opacity(
+      opacity: (t * count * 2).floor().isEven ? 1.0 : 0.0,
+      child: child,
+    ),
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ TADA (classic attention-seeker: scale + wiggle)
@@ -975,7 +1011,7 @@ extension AnimateX on Widget {
           alignment: Alignment.center,
           transform: Matrix4.identity()
             ..rotateZ(r)
-            ..scale(s, s),
+            ..scaleByDouble(s, s, 1, 1),
           child: child,
         );
       },
@@ -1043,29 +1079,28 @@ extension AnimateX on Widget {
     Color highlightColor = const Color(0xFFF5F5F5),
     Duration duration = const Duration(milliseconds: 1500),
     Duration delay = Duration.zero,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: Curves.linear,
-        autoPlay: true,
-        repeatMode: RepeatMode.loop,
-        builder: (child, t) {
-          // Sweep band: moves from -1.5 → 1.5 across widget width
-          final x = _lerp(-1.5, 1.5, t);
-          return ShaderMask(
-            blendMode: BlendMode.srcATop,
-            shaderCallback: (bounds) => LinearGradient(
-              begin: Alignment(x - 0.6, 0),
-              end: Alignment(x + 0.6, 0),
-              colors: [baseColor, highlightColor, baseColor],
-              stops: const [0.0, 0.5, 1.0],
-            ).createShader(bounds),
-            child: child,
-          );
-        },
-        child: this,
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: Curves.linear,
+    autoPlay: true,
+    repeatMode: RepeatMode.loop,
+    builder: (child, t) {
+      // Sweep band: moves from -1.5 → 1.5 across widget width
+      final x = _lerp(-1.5, 1.5, t);
+      return ShaderMask(
+        blendMode: BlendMode.srcATop,
+        shaderCallback: (bounds) => LinearGradient(
+          begin: Alignment(x - 0.6, 0),
+          end: Alignment(x + 0.6, 0),
+          colors: [baseColor, highlightColor, baseColor],
+          stops: const [0.0, 0.5, 1.0],
+        ).createShader(bounds),
+        child: child,
       );
+    },
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ BLUR
@@ -1085,24 +1120,23 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) {
-          final sigma = _lerp(from, 0, t).clamp(0.0, double.infinity);
-          return ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-            child: child,
-          );
-        },
-        child: this,
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) {
+      final sigma = _lerp(from, 0, t).clamp(0.0, double.infinity);
+      return ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        child: child,
       );
+    },
+    child: this,
+  );
 
   /// Transitions from sharp focus into a blurred state.
   Widget blurOut({
@@ -1114,24 +1148,23 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) {
-          final sigma = _lerp(0, to, t).clamp(0.0, double.infinity);
-          return ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-            child: child,
-          );
-        },
-        child: this,
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) {
+      final sigma = _lerp(0, to, t).clamp(0.0, double.infinity);
+      return ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        child: child,
       );
+    },
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ FLOAT (infinite gentle hover)
@@ -1150,20 +1183,19 @@ extension AnimateX on Widget {
     bool autoPlay = true,
     RepeatMode repeat = RepeatMode.pingPong,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        controller: controller,
-        builder: (child, t) => Transform.translate(
-          offset: Offset(0, -_lerp(0, distance, t)),
-          child: child,
-        ),
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    controller: controller,
+    builder: (child, t) => Transform.translate(
+      offset: Offset(0, -_lerp(0, distance, t)),
+      child: child,
+    ),
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ ELASTIC
@@ -1182,21 +1214,20 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: Curves.elasticOut,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) => Transform.scale(
-          scale: _lerp(from, 1.0, t).clamp(0.0, 2.0),
-          child: child,
-        ),
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: Curves.elasticOut,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) => Transform.scale(
+      scale: _lerp(from, 1.0, t).clamp(0.0, 2.0),
+      child: child,
+    ),
+    child: this,
+  );
 
   /// Slides in with an elastic overshoot.
   Widget elasticSlideIn({
@@ -1221,8 +1252,7 @@ extension AnimateX on Widget {
       builder: (child, t) {
         final dx = _lerp(begin.dx, 0, t);
         final dy = _lerp(begin.dy, 0, t);
-        return FractionalTranslation(
-            translation: Offset(dx, dy), child: child);
+        return FractionalTranslation(translation: Offset(dx, dy), child: child);
       },
       child: this,
     );
@@ -1257,8 +1287,7 @@ extension AnimateX on Widget {
       builder: (child, t) {
         final dx = _lerp(begin.dx, 0, t);
         final dy = _lerp(begin.dy, 0, t);
-        final angle =
-            _lerp(-rotations * 2 * math.pi, 0, t);
+        final angle = _lerp(-rotations * 2 * math.pi, 0, t);
         return FractionalTranslation(
           translation: Offset(dx, dy),
           child: Transform.rotate(angle: angle, child: child),
@@ -1287,35 +1316,26 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) {
-          return ClipRect(
-            child: Align(
-              alignment: direction == Axis.horizontal
-                  ? (fromEnd
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft)
-                  : (fromEnd
-                      ? Alignment.bottomCenter
-                      : Alignment.topCenter),
-              widthFactor:
-                  direction == Axis.horizontal ? t.clamp(0, 1) : 1.0,
-              heightFactor:
-                  direction == Axis.vertical ? t.clamp(0, 1) : 1.0,
-              child: child,
-            ),
-          );
-        },
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    // Clips only: the widget keeps its full size, so nothing around it
+    // reflows while it wipes in.
+    builder: (child, t) => ClipRect(
+      clipper: _RevealClipper(
+        fraction: t.clamp(0.0, 1.0),
+        axis: direction,
+        fromEnd: fromEnd,
+      ),
+      child: child,
+    ),
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ MORPH (coordinated scale + offset + opacity)
@@ -1341,30 +1361,29 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) => Opacity(
-          opacity: _lerp(fromOpacity, toOpacity, t).clamp(0, 1),
-          child: FractionalTranslation(
-            translation: Offset(
-              _lerp(fromOffset.dx, toOffset.dx, t),
-              _lerp(fromOffset.dy, toOffset.dy, t),
-            ),
-            child: Transform.scale(
-              scale: _lerp(fromScale, toScale, t),
-              child: child,
-            ),
-          ),
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) => Opacity(
+      opacity: _lerp(fromOpacity, toOpacity, t).clamp(0, 1),
+      child: FractionalTranslation(
+        translation: Offset(
+          _lerp(fromOffset.dx, toOffset.dx, t),
+          _lerp(fromOffset.dy, toOffset.dy, t),
         ),
-        child: this,
-      );
+        child: Transform.scale(
+          scale: _lerp(fromScale, toScale, t),
+          child: child,
+        ),
+      ),
+    ),
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ COLOR SHIFT
@@ -1382,24 +1401,23 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (child, t) {
-          final color = Color.lerp(from, to, t)!;
-          return ColorFiltered(
-            colorFilter: ColorFilter.mode(color, blendMode),
-            child: child,
-          );
-        },
-        child: this,
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (child, t) {
+      final color = Color.lerp(from, to, t)!;
+      return ColorFiltered(
+        colorFilter: ColorFilter.mode(color, blendMode),
+        child: child,
       );
+    },
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ TYPEWRITER (Text widget only)
@@ -1418,16 +1436,14 @@ extension AnimateX on Widget {
     VoidCallback? onComplete,
     AnimXController? controller,
   }) {
-    assert(
-      this is Text,
-      'typewriter() must be called on a Text widget.',
-    );
+    assert(this is Text, 'typewriter() must be called on a Text widget.');
     if (this is! Text) return this;
 
     final textWidget = this as Text;
-    final fullText = textWidget.data ??
-        textWidget.textSpan?.toPlainText() ??
-        '';
+    // Grapheme clusters, not UTF-16 units: a Bangla conjunct or vowel sign
+    // never appears half-typed.
+    final chars = (textWidget.data ?? textWidget.textSpan?.toPlainText() ?? '')
+        .characters;
 
     return _AnimBase(
       duration: duration,
@@ -1437,9 +1453,9 @@ extension AnimateX on Widget {
       onComplete: onComplete,
       controller: controller,
       builder: (_, t) {
-        final count = (fullText.length * t).round().clamp(0, fullText.length);
+        final count = (chars.length * t).round().clamp(0, chars.length);
         return Text(
-          fullText.substring(0, count),
+          chars.take(count).toString(),
           style: textWidget.style,
           textAlign: textWidget.textAlign,
           overflow: textWidget.overflow,
@@ -1471,23 +1487,20 @@ extension AnimateX on Widget {
     bool autoPlay = true,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        onComplete: onComplete,
-        controller: controller,
-        builder: (_, t) {
-          final value = _lerp(from, to, t);
-          final text = format != null
-              ? format(value)
-              : value.toStringAsFixed(0);
-          return Text(text, style: style, textAlign: textAlign);
-        },
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    onComplete: onComplete,
+    controller: controller,
+    builder: (_, t) {
+      final value = _lerp(from, to, t);
+      final text = format != null ? format(value) : value.toStringAsFixed(0);
+      return Text(text, style: style, textAlign: textAlign);
+    },
+    child: this,
+  );
 
   // ─────────────────────────────────────────────────────────────────────────
   // █ CUSTOM (full user control)
@@ -1510,18 +1523,43 @@ extension AnimateX on Widget {
     RepeatMode repeat = RepeatMode.none,
     VoidCallback? onComplete,
     AnimXController? controller,
-  }) =>
-      _AnimBase(
-        duration: duration,
-        delay: delay,
-        curve: curve,
-        autoPlay: autoPlay,
-        repeatMode: repeat,
-        onComplete: onComplete,
-        controller: controller,
-        builder: builder,
-        child: this,
-      );
+  }) => _AnimBase(
+    duration: duration,
+    delay: delay,
+    curve: curve,
+    autoPlay: autoPlay,
+    repeatMode: repeat,
+    onComplete: onComplete,
+    controller: controller,
+    builder: builder,
+    child: this,
+  );
+}
+
+class _RevealClipper extends CustomClipper<Rect> {
+  const _RevealClipper({
+    required this.fraction,
+    required this.axis,
+    required this.fromEnd,
+  });
+
+  final double fraction;
+  final Axis axis;
+  final bool fromEnd;
+
+  @override
+  Rect getClip(Size size) {
+    if (axis == Axis.horizontal) {
+      final w = size.width * fraction;
+      return Rect.fromLTWH(fromEnd ? size.width - w : 0, 0, w, size.height);
+    }
+    final h = size.height * fraction;
+    return Rect.fromLTWH(0, fromEnd ? size.height - h : 0, size.width, h);
+  }
+
+  @override
+  bool shouldReclip(_RevealClipper old) =>
+      old.fraction != fraction || old.axis != axis || old.fromEnd != fromEnd;
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1543,8 +1581,7 @@ extension AnimateX on Widget {
 Duration staggerDelay(
   int index, {
   Duration step = const Duration(milliseconds: 80),
-}) =>
-    Duration(milliseconds: index * step.inMilliseconds);
+}) => Duration(milliseconds: index * step.inMilliseconds);
 
 // ══════════════════════════════════════════════════════════════════════════════
 // ANIMATE X SEQUENCE (run animations one after another)

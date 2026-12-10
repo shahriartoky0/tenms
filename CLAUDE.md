@@ -31,7 +31,7 @@
   — the code is still mid-migration from the kit defaults (`project-conventions` §10).
 - **Where things live:**
   - `lib/core/` — shared infrastructure, trimmed to the brief (ADR 0004 — no auth, no paging):
-    `network/` (one Dio, connectivity + logging interceptors), `error/` (Failure + `guard`),
+    `network/` (one Dio, connectivity interceptor; API logging in `base/` `callApi`, ADR 0008), `error/` (Failure + `guard`),
     `config/` (environments, logger), `di/` (get_it), `storage/`, `base/`, `theme/`, `constants/`,
     `widgets/` (AppButton, AppSnackbar, OfflineBanner), `usecases/`, `utils/extensions.dart`.
   - `lib/features/<feature>/{data,domain,presentation,di}` — one folder per feature. Larger ones

@@ -35,6 +35,7 @@ class AppFilterChip extends StatelessWidget {
       selected: selected,
       child: Material(
         color: selected ? colors.primary : colors.surface,
+        animationDuration: AppDurations.fast,
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -47,11 +48,12 @@ class AppFilterChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  label,
-                  style: context.textTheme.labelLarge?.copyWith(
+                AnimatedDefaultTextStyle(
+                  duration: AppDurations.fast,
+                  style: context.textTheme.labelLarge!.copyWith(
                     color: selected ? colors.onPrimary : colors.onSurface,
                   ),
+                  child: Text(label),
                 ),
                 if (badge != null) ...[
                   const SizedBox(width: AppSpacing.xs),

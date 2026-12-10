@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/app_values.dart';
+import '../utils/animate_x.dart';
 import '../utils/extensions.dart';
 
 /// Which disc colour an [AppStateView] uses.
@@ -22,6 +23,8 @@ class AppStateView extends StatelessWidget {
   final String message;
   final AppStateTone tone;
   final Widget? action;
+
+  static const _stagger = Duration(milliseconds: 80);
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +48,7 @@ class AppStateView extends StatelessWidget {
                     : colors.primaryContainer,
               ),
               child: ExcludeSemantics(child: illustration),
-            ),
+            ).scaleIn(from: 0.85, fade: true, duration: AppDurations.slow),
             const SizedBox(height: AppSpacing.lg),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 320),
@@ -66,10 +69,14 @@ class AppStateView extends StatelessWidget {
                   ),
                 ],
               ),
+            ).slideFadeIn(
+              offset: 0.2,
+              duration: AppDurations.slow,
+              delay: _stagger,
             ),
             if (action != null) ...[
               const SizedBox(height: AppSpacing.lg),
-              action!,
+              action!.fadeIn(duration: AppDurations.slow, delay: _stagger * 2),
             ],
           ],
         ),

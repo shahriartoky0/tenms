@@ -69,7 +69,7 @@ save must roll back kindly so the student never sees a wrong or broken state.
     that keeps the list. `NoticesPage` is a `ConsumerStatefulWidget` holding only filter + open card.
   - **UI** — header with logo, বাং/EN, Mark all read (disabled while saving); All/Unread/category chips
     with unread badge; expand in place; "Couldn't mark as read · RETRY" rollback toast (card closes);
-    swipe read/unread with Undo; attachment chip; pull to refresh; skeleton / empty / caught-up / error
+    swipe read/unread with Undo; attachment chip; pull to refresh with the app-logo loader (ring draws with the pull, then spins; logo breathes; haptic at the trigger; still under reduced motion); skeleton / empty / caught-up / error
     + Retry; debug footer (Fail next load / Fail next save) in every environment.
   - **Environments** — dev/stg/prod all `useMockApi: true` with `.invalid` placeholder hosts (ADR 0006).
   - **Tests** (78 total pass): mock adapter contract on a real Dio, model mapping, repository merge /
@@ -80,8 +80,9 @@ save must roll back kindly so the student never sees a wrong or broken state.
 - **Fake / placeholder:** the mock API itself (by design, brief: mock data only).
 
 - **Seeing the flow (mock API):** launch → skeleton ~5 s (`kMockLatency`) → 12 seed notices, 5
-  unread. Debug footer: *Fail next load* then pull to refresh / Retry shows the error view; *Fail next
-  save* then open an unread card rolls it back after ~5 s with the RETRY toast. The seed
+  unread. Debug footer: *Fail next load* then pull to refresh shows the "Couldn't refresh" toast; armed
+  before a restart (the switches persist in Hive, `debug.mock_failures`) it hits the first load and shows
+  the full error view; *Fail next save* then open an unread card rolls it back after ~5 s with the RETRY toast. The seed
   `assets/mock/notices.json` must stay declared in `pubspec.yaml` (`mock_seed_asset_test` guards it).
 
 ## 6. What's still needed (prioritized)

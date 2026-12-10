@@ -128,3 +128,44 @@ Tool: Claude Code (Claude Opus 5.5). Developer: TaghyeerShahriarToky (`shahriart
 > Keep the docs in the GitHub ignore as well ..along with the AI .md files that have been created
 
 - Prompt log: **Keep ai-prompts.md tracked** (required deliverable); rest of `docs/` ignored.
+
+### 22
+> Make me a flow where if I push the code or merge in the production branch in the GitHub the .apk will be built and the link would be displayed .. is it doable or feasible to do
+
+- Trigger branch: **master (Recommended)**.
+- Link: **GitHub Release (Recommended)**.
+- Plan approved.
+
+### 23
+> Fix the animate_x file and use animation where necessary keeping the best UX .. Also for the refresh indicator , use a Binance like refresh indicator and for the loader icon use the app logo itself ( around that would be a spinner in the app primary color while the logo being scaled a little  )  look weather it is done properly or not
+
+### 24
+> follow this artifact for logging the API calls properly (https://claude.ai/artifact/K5Bk3TTJUF4bxd8m4CSuCq?sk=uiwCHtNkUSwPvbzoJj6Lyw)
+
+- Plan approved: log in `BaseRemoteDataSource.callApi` with 📍 call-site lines (Riverpod controller layer),
+  injected `Logger`, remove `LoggingInterceptor`.
+
+### 25
+> The spinner is taking unnecessarily full width it should be properly rounded with the logo. Also the image of the logo should be a bit larger.
+
+- Plan approved (cause: the refresh sliver forced full width onto the loader).
+
+### 26
+> how does the fail next load work
+
+### 27
+> when two fail button both are selected , the later button goes to the next line without proper alignment .. fix this issue optimally
+
+- Plan approved (armed toggle recolours only; same size as unarmed).
+
+### 27
+> Should this not be saved in the local storage and pull to refresh reflects to the correct state being selected .. RN also resets that loaading mock data everytime
+
+- Persist: **Debug fail switches** only.
+- Brief rule: **Keep skeletons every launch** (no list cache).
+- Plan approved.
+
+### 28
+> Be a senior dev to judge the work against the assessment .. Scrutiny and tell me the result
+
+- Review only (no code changes); findings and fix order presented.

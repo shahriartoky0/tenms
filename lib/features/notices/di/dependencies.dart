@@ -20,7 +20,7 @@ import '../domain/usecases/mark_notice_unread.dart';
 void setupNoticesDependencies(AppEnvironment env) {
   sl
     ..registerLazySingleton<NoticesRemoteDataSource>(
-      () => NoticesRemoteDataSource(sl()),
+      () => NoticesRemoteDataSource(sl(), sl()),
     )
     ..registerLazySingleton<NoticesLocalDataSource>(
       () => NoticesLocalDataSource(sl()),

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logger/logger.dart';
 import 'package:tenms/core/config/app_environment.dart';
 import 'package:tenms/core/network/exceptions/exceptions.dart';
 import 'package:tenms/core/network/mock/mock_failure_switch.dart';
@@ -27,7 +28,7 @@ void main() {
         latency: Duration.zero,
         clock: () => now,
       );
-    api = NoticesRemoteDataSource(dio);
+    api = NoticesRemoteDataSource(dio, Logger(level: Level.off));
   });
 
   test('GET /notices returns all 12 with server_time = now', () async {

@@ -64,6 +64,7 @@
       "label": "DEBUG",
       "failNextLoad": "Fail next load",
       "failNextSave": "Fail next save"
-    }
+    },
+    "refreshing": "Refreshing notices"
   }
 }

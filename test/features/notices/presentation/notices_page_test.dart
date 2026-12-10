@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tenms/core/constants/app_values.dart';
 import 'package:tenms/core/di/injection.dart';
 import 'package:tenms/core/network/mock/mock_failure_switch.dart';
 import 'package:tenms/core/theme/app_theme.dart';
 import 'package:tenms/core/widgets/app_count_badge.dart';
+import 'package:tenms/core/widgets/app_logo_loader.dart';
 import 'package:tenms/core/widgets/app_skeleton.dart';
 import 'package:tenms/features/notices/domain/entities/notice_feed.dart';
 import 'package:tenms/features/notices/presentation/pages/notices_page.dart';
@@ -154,11 +156,30 @@ void main() {
     repo.loadGate = Completer<void>();
     await tester.tap(find.text('Retry'));
     await tester.pump();
+    // Cross-fade out of the error view: the ticker's first tick is a frame
+    // after it starts, and the outgoing child is dropped a frame after that.
+    await tester.pump(AppDurations.normal);
+    await tester.pump(AppDurations.normal);
+    await tester.pump();
     expect(find.byType(AppSkeletonList), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
     repo.loadGate!.complete();
     await tester.pumpAndSettle();
     expect(find.text('Exam routine published'), findsOneWidget);
+  });
+
+  testWidgets('pulling the list down refreshes with the logo loader', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    repo.loadGate = Completer<void>();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
+    await tester.pump();
+    expect(find.byType(AppLogoLoader), findsOneWidget);
+    expect(repo.calls.where((c) => c == 'load'), hasLength(2));
+    repo.loadGate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(AppLogoLoader), findsNothing);
   });
 
   testWidgets('empty shows "No notices yet"', (tester) async {
@@ -173,6 +194,27 @@ void main() {
     await tester.tap(find.text('Fail next save'));
     await tester.pump();
     expect(failures.failNextSave, isTrue);
+  });
+
+  testWidgets('arming both debug toggles moves and resizes nothing', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpPage(tester);
+    final toggles = [find.text('Fail next load'), find.text('Fail next save')];
+    Rect rect(Finder f) => tester.getRect(f);
+    final before = toggles.map(rect).toList();
+
+    failures
+      ..failNextLoad = true
+      ..failNextSave = true;
+    await tester.pump();
+
+    // Armed only recolours: no toggle grows, so none wraps to a new line.
+    expect(toggles.map(rect).toList(), before);
   });
 
   testWidgets('Bangla locale translates UI, content and digits', (

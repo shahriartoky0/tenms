@@ -64,15 +64,21 @@ class _Toggle extends StatelessWidget {
   final bool armed;
   final VoidCallback onPressed;
 
+  // Armed changes colour only: same variant (size, padding, text) either way,
+  // so arming never widens a toggle and wraps its neighbour onto a new line.
   @override
-  Widget build(BuildContext context) => Semantics(
-    toggled: armed,
-    child: AppButton(
-      label: label,
-      variant: armed
-          ? const PrimaryButtonVariant()
-          : const MutedButtonVariant(),
-      onPressed: onPressed,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      toggled: armed,
+      child: AppButton(
+        label: label,
+        variant: const MutedButtonVariant(),
+        backgroundColor: armed ? colors.primary : null,
+        foregroundColor: armed ? colors.onPrimary : null,
+        borderSide: armed ? BorderSide(color: colors.primary) : null,
+        onPressed: onPressed,
+      ),
+    );
+  }
 }

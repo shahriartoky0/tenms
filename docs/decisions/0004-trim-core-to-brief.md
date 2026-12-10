@@ -17,7 +17,8 @@ is one screen, mock data only, **no login**, and a fixed list of 12 notices (**n
 2. Remove auth: `token_store.dart`, `token_refresh_service.dart`, `interceptors/auth_interceptor.dart`,
    `services/session_expiry_handler.dart`, `app/session_expiry_listener.dart`, the `refreshToken`
    endpoint and the `flutter_secure_storage` dependency. Dio interceptors are now
-   platform header → connectivity (offline wait & replay) → logging.
+   platform header → connectivity (offline wait & replay) → logging. *(Logging interceptor later
+   replaced by logging in `callApi`, ADR 0008.)*
 3. Remove `core/paging/` (and its test); the example feature now loads one page through a
    `FutureProvider` with pull to refresh.
 4. Remove unused widgets: `AppTextField`, `AppIconButton`, `AppLoadingIndicator` (the brief wants
