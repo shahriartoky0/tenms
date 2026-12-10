@@ -1,7 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/app_assets.dart';
+import '../../../../core/constants/app_values.dart';
 import '../../../../core/utils/extensions.dart';
+import '../../../../core/widgets/app_asset_image.dart';
 import '../../../../core/widgets/app_refresh_scroll_view.dart';
 import '../../../../core/widgets/app_state_view.dart';
 
@@ -26,11 +29,18 @@ class NoticesEmptyView extends StatelessWidget {
         SliverFillRemaining(
           hasScrollBody: false,
           child: AppStateView(
-            illustration: Icon(
-              caughtUp ? Icons.done_all_rounded : Icons.campaign_outlined,
-              size: 44,
-              color: context.colors.onPrimaryContainer,
-            ),
+            illustration: caughtUp
+                ? Icon(
+                    Icons.done_all_rounded,
+                    size: 44,
+                    color: context.colors.onPrimaryContainer,
+                  )
+                : const AppAssetImage(
+                    AppAssets.illustrationMegaphone,
+                    width: AppSizes.stateIllustration,
+                    height: AppSizes.stateIllustration,
+                    dimInDark: true,
+                  ),
             title: '$key.title'.tr(),
             message: '$key.message'.tr(),
           ),

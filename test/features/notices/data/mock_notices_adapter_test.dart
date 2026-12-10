@@ -96,6 +96,51 @@ void main() {
     await api.markRead('n_001'); // next save succeeds
   });
 
+  group('with a real delay', () {
+    late NoticesRemoteDataSource slowApi;
+
+    setUp(() {
+      final dio = Dio(BaseOptions(baseUrl: AppEnvironment.dev.baseUrl))
+        ..httpClientAdapter = MockNoticesAdapter(
+          loadSeed: loadSeed,
+          failures: failures,
+          connectivity: connectivity,
+          latency: const Duration(milliseconds: 50),
+          clock: () => now,
+        );
+      slowApi = NoticesRemoteDataSource(dio, Logger(level: Level.off));
+    });
+
+    test('the load switch stays armed until the answer is sent', () async {
+      failures.failNextLoad = true;
+      final load = slowApi.fetchNotices();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(failures.failNextLoad, isTrue);
+
+      await expectLater(load, throwsA(isA<ServiceUnavailableException>()));
+      expect(failures.failNextLoad, isFalse);
+    });
+
+    test('the save switch stays armed until the answer is sent', () async {
+      failures.failNextSave = true;
+      final save = slowApi.markRead('n_001');
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(failures.failNextSave, isTrue);
+
+      await expectLater(save, throwsA(isA<ServiceUnavailableException>()));
+      expect(failures.failNextSave, isFalse);
+    });
+
+    test('disarming during the wait cancels the failure', () async {
+      failures.failNextLoad = true;
+      final load = slowApi.fetchNotices();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      failures.failNextLoad = false;
+
+      expect((await load).notices, hasLength(12));
+    });
+  });
+
   test('offline fails at once with a network error', () async {
     connectivity.online = false;
     await expectLater(api.fetchNotices(), throwsA(isA<NetworkException>()));

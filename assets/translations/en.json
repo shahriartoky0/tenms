@@ -8,6 +8,12 @@
       "title": "Page not found",
       "message": "This page doesn't exist.",
       "goHome": "Go home"
+    },
+    "theme": {
+      "toggle": "Theme: {mode}. Double-tap for {next}.",
+      "system": "system",
+      "light": "light",
+      "dark": "dark"
     }
   },
   "common": {
@@ -64,6 +70,10 @@
       "label": "DEBUG",
       "failNextLoad": "Fail next load",
       "failNextSave": "Fail next save"
+    },
+    "a11y": {
+      "read": "Read",
+      "unread": "Unread"
     },
     "refreshing": "Refreshing notices"
   }

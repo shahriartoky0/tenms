@@ -71,7 +71,7 @@ than guessing.
 
 ---
 
-## Team-Lead track (8 steps)
+## Team-Lead track                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    (8 steps)
 
 Do these **in order**, pausing for verification. Tick each in `SETUP-STATE.md` §A when done.
 

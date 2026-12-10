@@ -30,7 +30,7 @@ lib/
     widgets/                     Figma-styled building blocks (see §8): app_button, app_screen_header,
                                  app_filter_chip, app_count_badge, app_icon_tile, app_list_card,
                                  app_status_label, app_icon_chip, app_skeleton, app_state_view,
-                                 app_snackbar, offline_banner
+                                 app_snackbar, offline_banner, app_asset_image, app_logo
     utils/extensions.dart        BuildContext / String / DateTime helpers
   (No auth/token stack, no paging, no services/ — removed per ADR 0004; don't re-add without an ADR.)
   features/<feature>/
@@ -98,8 +98,9 @@ lib/
   adapter, so the next `GET` reflects a successful save.
 - Latency is **one named constant** (`kMockLatency = Duration(seconds: 5)` — ADR 0003). **No random
   errors:** `MockFailureSwitch` (core DI singleton) arms "fail the next load" / "fail the next save"
-  exactly once (503); the screen's debug footer toggles it via `mockFailureSwitchProvider`. The switches
-  persist in `LocalCache` (`debug.mock_failures`) and are restored in `configureDependencies` before features.
+  exactly once (503); the screen's debug footer toggles it via `mockFailureSwitchProvider`. In memory only.
+  A refresh failed by the switch shows the error view (`refresh(showErrorScreen:)`); the page hides the list
+  whenever the state has an error, because Riverpod keeps the previous value inside `AsyncError`.
 - Paths go in `ApiEndpoints`; the adapter is registered only through DI, never `new`-ed in a feature.
 
 ## 5. Errors
@@ -146,13 +147,21 @@ lib/
   `intl` with `context.locale.toLanguageTag()` (Bangla digits in `bn`). gen-l10n is removed — don't
   re-add it.
 - Theme: colours and spacing **only from the theme** (`core/theme`, `core/constants/app_values.dart`)
-  — no literal `Color(...)`/magic paddings in widgets. Light **and** dark. Brand colours from the
+  — no literal `Color(...)`/magic paddings in widgets. Light **and** dark; the user picks system → light →
+  dark with the header's icon toggle (`themeModeProvider` from `core/theme`, saved in shared_preferences —
+  features never import `app/`). Illustrations on pale backgrounds pass `AppAssetImage(dimInDark: true)`;
+  the brand logo doesn't. Icon-only buttons: `AppButton(label: '', icon:, semanticLabel:)` (label required).
+  Brand colours from the
   brief (primary `#0891B2`, error `#E5484D`); every other token from the Figma file (ADR 0005).
   Colours: `context.colors` (ColorScheme) or `context.palette` (`AppPalette` extension: read card,
   meta text, border, skeleton, toast). Type: `context.textTheme` — Lexend headings
   (`headlineMedium` 28 title, `titleLarge` 22 state heading, `titleMedium` 16 card title), Inter body
   and labels, Noto Sans Bengali fallback; extras `AppTextStyles.debugLabel` / `.toastAction`.
   Sizes: `AppSpacing`, `AppRadius` (6/12/16/pill), `AppSizes`, `AppShadows.toast`.
+- `AppScreenHeader`: title (`headlineSmall`, 24) + actions on **one row** at normal text size — keep the
+  actions narrow enough to fit beside the title at 360 dp in English and Bangla (guarded by the
+  "header is one row" page tests, which load the real fonts via `loadAppFonts()`). Actions sit flush (the
+  48 dp tap areas space them); it wraps only under large text scale, never overflows.
 - Widgets: **build screens from `core/widgets/`**, not raw Material buttons/chips/cards. One button:
   `AppButton` with `PrimaryButtonVariant` (Retry), `TertiaryButtonVariant` (Mark all read),
   `MutedButtonVariant` (বাং / debug toggles). Filters `AppFilterChip` (+ `AppCountBadge`); list item
@@ -162,8 +171,13 @@ lib/
   `AppSnackbar.info(msg, actionLabel:, onAction:)`. Count badges take a pre-formatted label.
   `AppButton` hugs its label unless `fullWidth`/`width` is set. Widgets hold no user text — pass
   translated strings.
+- Bundled images: show them with `AppAssetImage(AppAssets.x, width:, height:)` (`core/widgets/app_asset_image.dart`),
+  never a bare `Image.asset`: it decodes at display size (the illustrations are 1024 px), falls back to an icon
+  for an unsupported/missing file, and is decorative unless given `semanticLabel`. Category tiles and the
+  empty/error discs use the 3-D illustrations (`AppAssets.illustration*`); `AppIconTile` fades its child to
+  50 % when not emphasized (read notices).
 - Brand / assets: asset paths only via `core/constants/app_assets.dart` (`AppAssets.appLogo`); show the
-  logo with `AppLogo(size:)` (e.g. `AppScreenHeader(leading: AppLogo(size: 32))`). Launcher icons and
+  logo with `AppLogo(size:)` (e.g. `AppScreenHeader(leading: AppLogo(size: 28))`). Launcher icons and
   native splash are **generated** from `assets/images/app_logo.jpeg` by the `flutter_launcher_icons` /
   `flutter_native_splash` blocks in `pubspec.yaml` — rerun `dart run flutter_launcher_icons` and
   `dart run flutter_native_splash:create`; never hand-edit `mipmap-*`, `AppIcon.appiconset` or launch files.

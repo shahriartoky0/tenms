@@ -69,7 +69,7 @@ save must roll back kindly so the student never sees a wrong or broken state.
     that keeps the list. `NoticesPage` is a `ConsumerStatefulWidget` holding only filter + open card.
   - **UI** — header with logo, বাং/EN, Mark all read (disabled while saving); All/Unread/category chips
     with unread badge; expand in place; "Couldn't mark as read · RETRY" rollback toast (card closes);
-    swipe read/unread with Undo; attachment chip; pull to refresh with the app-logo loader (ring draws with the pull, then spins; logo breathes; haptic at the trigger; still under reduced motion); skeleton / empty / caught-up / error
+    swipe read/unread with Undo; attachment chip; accessibility (bold unread titles + "New", AA contrast via `primaryText`/`primaryFill`, 48 dp hit areas, screen-reader read state + Mark read/unread actions, persistent toast actions, language toggle on every state — ADR 0009); pull to refresh with the app-logo loader (ring draws with the pull, then spins; logo breathes; haptic at the trigger; still under reduced motion); skeleton / empty / caught-up / error
     + Retry; debug footer (Fail next load / Fail next save) in every environment.
   - **Environments** — dev/stg/prod all `useMockApi: true` with `.invalid` placeholder hosts (ADR 0006).
   - **Tests** (78 total pass): mock adapter contract on a real Dio, model mapping, repository merge /
@@ -80,9 +80,14 @@ save must roll back kindly so the student never sees a wrong or broken state.
 - **Fake / placeholder:** the mock API itself (by design, brief: mock data only).
 
 - **Seeing the flow (mock API):** launch → skeleton ~5 s (`kMockLatency`) → 12 seed notices, 5
-  unread. Debug footer: *Fail next load* then pull to refresh shows the "Couldn't refresh" toast; armed
-  before a restart (the switches persist in Hive, `debug.mock_failures`) it hits the first load and shows
-  the full error view; *Fail next save* then open an unread card rolls it back after ~5 s with the RETRY toast. The seed
+  unread. Debug footer (one-shot, per the brief; in memory, so a restart turns both off; tap again to
+  turn off before it fires): *Fail next load* then pull to refresh → the full error view, and Retry
+  reloads (a real refresh failure, e.g. offline, keeps the list with a "Couldn't refresh" toast);
+  *Fail next save* then open an unread card rolls it back after ~5 s with the RETRY toast. A switch is
+  used up when the answer arrives (after the delay), so the button stays filled while loading and
+  turning it off during the wait cancels the failure.
+- **Showing a notice as unread again:** swipe a card left/right to mark it read/unread (Undo in the
+  toast) — the brief's bonus. There is no reset: read state survives a restart, as the brief requires. The seed
   `assets/mock/notices.json` must stay declared in `pubspec.yaml` (`mock_seed_asset_test` guards it).
 
 ## 6. What's still needed (prioritized)
@@ -94,11 +99,17 @@ save must roll back kindly so the student never sees a wrong or broken state.
 - [x] Presentation state: codegen notifier — optimistic updates, rollback + RETRY toast, in-flight guard;
       `sample/` deleted.
 - [x] Router home → notices; theme from Figma; en/bn translations.
+- [x] Theme toggle in the header (system → light → dark, saved); 3-D illustrations dimmed in dark mode.
 - [x] Tests: repository, notifier, mock adapter, page flows.
 - [x] Bonus: category chips, swipe with undo, attachment chip — on real state.
 - [x] Debug footer "Fail next load / save".
 - [ ] Run on a device: verify 5 s skeleton, rollback, offline error + Retry, restart keeps read state.
-- [ ] README (run, decisions, cuts, next steps, link to `docs/ai-prompts.md`), screenshots, 30 s recording.
+- [x] README (run, decisions, cuts, next steps, link to `docs/ai-prompts.md`).
+- [x] Review #2 fixes: load generations (late saves can't touch the error screen or a newer load), no
+  Retry toast when nothing rolled back, card double-tap guard, one-shot toast actions, header wraps on
+  narrow phones / large text, `package:clock` debounce (fake time in tests).
+- [ ] Screenshots of all 7 states (light + dark) and the 30 s recording (`appshots/recording.mp4`).
+- [ ] Git: untrack local-only files, commit, merge `improvements` into `master`.
 
 ## 7. Open questions / decisions to make
 - ~~Relative time labels vs time-only `published_at`~~ — decided: relative labels ("2 h ago",

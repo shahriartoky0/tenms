@@ -33,7 +33,7 @@
   - `lib/core/` — shared infrastructure, trimmed to the brief (ADR 0004 — no auth, no paging):
     `network/` (one Dio, connectivity interceptor; API logging in `base/` `callApi`, ADR 0008), `error/` (Failure + `guard`),
     `config/` (environments, logger), `di/` (get_it), `storage/`, `base/`, `theme/`, `constants/`,
-    `widgets/` (AppButton, AppSnackbar, OfflineBanner), `usecases/`, `utils/extensions.dart`.
+    `widgets/` (AppButton, AppSnackbar, OfflineBanner, AppAssetImage, AppLogo), `usecases/`, `utils/extensions.dart`.
   - `lib/features/<feature>/{data,domain,presentation,di}` — one folder per feature. Larger ones
     split into sub-features with a `shared/` folder. `features/notices/` is the one feature.
   - `lib/app/` — root widget (`app.dart`), startup order (`bootstrap.dart`), the ONE router
@@ -167,9 +167,10 @@ Skills are **durable method/target**, not point-in-time status (that goes in ses
 - **Commits:** small and focused, when asked. Never change git identity via `-c` overrides.
 - **Shared files** (`CLAUDE.md`, `.claude/settings.json`, `.claude/scripts/*`, `.claude/skills/*`,
   `docs/*`) change via PR/review. Per-person session files need no review.
-- **Local-only for the assessment submission:** `CLAUDE.md`, `AGENTS.md`, `.claude/`, the kit setup
-  docs, `.kit/`, the doc templates and `instruction/` (the brief) are **gitignored and untracked**
+- **Local-only for the assessment submission:** `AGENTS.md`, `.claude/`, the kit setup docs
+  (except `BOOTSTRAP.md`), `.kit/`, the doc templates and `instruction/` (the brief) are **gitignored and untracked**
   (see the end of `.gitignore`). Don't re-add them. `docs/` is local-only too, except `docs/ai-prompts.md` (a required deliverable), which is submitted.
+  `CLAUDE.md` and `BOOTSTRAP.md` **are tracked and submitted** (they show how the AI was steered).
 - **Secrets:** never commit or print keys/tokens/credentials. Select environment by build flavor, not
   a hard-coded line.
 - **Local overrides:** machine-specific settings in gitignored `.claude/settings.local.json` /

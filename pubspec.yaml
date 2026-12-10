@@ -31,6 +31,9 @@ dependencies:
   json_annotation: ^4.12.0
   easy_localization: ^3.0.8
   url_launcher: ^6.3.3
+  # Time source that tests can fake (tap debounces); already pulled in by
+  # flutter_test, now used directly.
+  clock: ^1.1.2
 
 dev_dependencies:
   flutter_test:

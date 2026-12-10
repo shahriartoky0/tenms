@@ -23,7 +23,8 @@ class NoticeFilterBar extends StatelessWidget {
     final digits = NumberFormat.decimalPattern(context.locale.toLanguageTag());
     return Wrap(
       spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
+      // Each chip's 48 dp hit area already leaves a gap between rows.
+      runSpacing: 0,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final filter in NoticeFilter.values)

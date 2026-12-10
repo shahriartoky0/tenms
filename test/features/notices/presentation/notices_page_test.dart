@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tenms/core/constants/app_values.dart';
 import 'package:tenms/core/di/injection.dart';
 import 'package:tenms/core/network/mock/mock_failure_switch.dart';
 import 'package:tenms/core/theme/app_theme.dart';
+import 'package:tenms/core/widgets/app_button.dart';
 import 'package:tenms/core/widgets/app_count_badge.dart';
+import 'package:tenms/core/widgets/app_list_card.dart';
 import 'package:tenms/core/widgets/app_logo_loader.dart';
 import 'package:tenms/core/widgets/app_skeleton.dart';
 import 'package:tenms/features/notices/domain/entities/notice_feed.dart';
@@ -36,8 +39,9 @@ void main() {
     WidgetTester tester, {
     Locale locale = const Locale('en'),
     ThemeData? theme,
+    Size size = const Size(390, 884),
   }) async {
-    await tester.binding.setSurfaceSize(const Size(390, 884));
+    await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await pumpLocalized(
       tester,
@@ -80,6 +84,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Room 304'), findsNothing);
   });
+
+  testWidgets('a double tap opens a notice and keeps it open', (tester) async {
+    await pumpPage(tester);
+    await tester.tap(find.text('Exam routine published'));
+    await tester.pump(const Duration(milliseconds: 80));
+    await tester.tap(find.text('Exam routine published'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Room 304'), findsOneWidget);
+    expect(repo.calls.where((c) => c == 'read:n_001'), hasLength(1));
+  });
+
+  for (final locale in const [Locale('en'), Locale('bn')]) {
+    testWidgets('a 320 dp phone at 1.5x text never overflows ($locale)', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(320, 640)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpLocalized(
+        tester,
+        noticesTestApp(const NoticesPage(), locale: locale),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a failed save rolls back and offers RETRY', (tester) async {
     await pumpPage(tester);
@@ -145,6 +178,7 @@ void main() {
     repo.failNextLoad = true;
     await pumpPage(tester);
     expect(find.text("Couldn't load notices"), findsOneWidget);
+    expect(find.text('বাং'), findsOneWidget); // language still switchable
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(find.text('Exam routine published'), findsOneWidget);
@@ -182,6 +216,37 @@ void main() {
     expect(find.byType(AppLogoLoader), findsNothing);
   });
 
+  testWidgets('a refresh failed by the debug switch shows the error screen', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    // The footer arms the switch; the fake repository stands in for the mock
+    // adapter that would consume it and answer 503.
+    failures.failNextLoad = true;
+    repo.failNextLoad = true;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't load notices"), findsOneWidget);
+    expect(find.text('Exam routine published'), findsNothing);
+    expect(find.text("Couldn't refresh notices"), findsNothing);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exam routine published'), findsOneWidget);
+  });
+
+  testWidgets('a real refresh failure keeps the list and offers RETRY', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    repo.failNextLoad = true;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Exam routine published'), findsOneWidget);
+    expect(find.text("Couldn't refresh notices"), findsOneWidget);
+    expect(find.text("Couldn't load notices"), findsNothing);
+  });
+
   testWidgets('empty shows "No notices yet"', (tester) async {
     repo.feed = seed.copyWith(notices: const []);
     await pumpPage(tester);
@@ -215,6 +280,124 @@ void main() {
 
     // Armed only recolours: no toggle grows, so none wraps to a new line.
     expect(toggles.map(rect).toList(), before);
+  });
+
+  testWidgets('unread is bold, not only coloured; read is not', (tester) async {
+    await pumpPage(tester);
+    FontWeight? weightOf(String title) => tester
+        .widget<AnimatedDefaultTextStyle>(
+          find
+              .ancestor(
+                of: find.text(title),
+                matching: find.byType(AnimatedDefaultTextStyle),
+              )
+              .first,
+        )
+        .style
+        .fontWeight;
+    expect(weightOf('Exam routine published'), FontWeight.w700); // unread
+    expect(weightOf('Holiday notice'), FontWeight.w500); // read
+  });
+
+  testWidgets('screen readers hear the read state and can toggle it', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpPage(tester);
+    const markRead = CustomSemanticsAction(label: 'Mark read');
+    final card = find.byType(AppListCard).first;
+    expect(
+      tester.getSemantics(card),
+      isSemantics(value: 'Unread', customActions: [markRead]),
+    );
+
+    final node = tester.getSemantics(card);
+    node.owner!.performAction(
+      node.id,
+      SemanticsAction.customAction,
+      CustomSemanticsAction.getIdentifier(markRead),
+    );
+    await tester.pump();
+    expect(find.text('Marked as read'), findsOneWidget);
+    expect(
+      tester.getSemantics(card),
+      isSemantics(
+        value: 'Read',
+        customActions: [const CustomSemanticsAction(label: 'Mark unread')],
+      ),
+    );
+    semantics.dispose();
+  });
+
+  for (final (locale, title, markAll) in [
+    (const Locale('en'), 'Notices', 'Mark all read'),
+    (const Locale('bn'), 'নোটিশ', 'সব পড়া হয়েছে'),
+  ]) {
+    for (final size in const [Size(360, 800), Size(390, 884)]) {
+      testWidgets('header is one row, title uncut (${locale.languageCode}, '
+          '${size.width.toInt()} dp)', (tester) async {
+        await tester.runAsync(loadAppFonts);
+        await pumpPage(tester, locale: locale, size: size);
+        final titleFinder = find.text(title).first;
+        final row = tester.getCenter(titleFinder).dy;
+        for (final control in [
+          find.byIcon(Icons.brightness_auto_outlined),
+          find.text(locale.languageCode == 'en' ? 'বাং' : 'EN'),
+          find.text(markAll),
+        ]) {
+          expect(tester.getCenter(control).dy, closeTo(row, 2));
+        }
+        final paragraph = tester.renderObject<RenderParagraph>(titleFinder);
+        expect(paragraph.didExceedMaxLines, isFalse);
+      });
+    }
+  }
+
+  testWidgets('the theme toggle cycles system, light, dark', (tester) async {
+    await pumpPage(tester);
+    expect(find.byIcon(Icons.brightness_auto_outlined), findsOneWidget);
+    for (final next in [
+      Icons.light_mode_outlined,
+      Icons.dark_mode_outlined,
+      Icons.brightness_auto_outlined,
+    ]) {
+      // AppButton ignores a second tap within its debounce (wall clock).
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 600)),
+      );
+      await tester.tap(find.byType(AppButton).first);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(next), findsOneWidget);
+    }
+  });
+
+  testWidgets('switching language at runtime updates the whole screen', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    expect(find.text('Notices'), findsOneWidget);
+    await tester.tap(find.text('বাং'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('নোটিশ'), findsOneWidget); // header
+    expect(find.text('পরীক্ষার রুটিন প্রকাশিত'), findsOneWidget); // content
+    expect(find.text('Notices'), findsNothing);
+    expect(find.text('Fail next save'), findsNothing); // debug footer too
+
+    // easy_localization keeps the locale globally: switch back so later
+    // tests start where they expect. Past AppButton's 500 ms repeat-tap
+    // guard first (it reads the test's fake clock), or the tap is ignored.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text('EN'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Notices'), findsOneWidget);
   });
 
   testWidgets('Bangla locale translates UI, content and digits', (

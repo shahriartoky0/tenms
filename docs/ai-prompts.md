@@ -140,7 +140,7 @@ Tool: Claude Code (Claude Opus 5.5). Developer: TaghyeerShahriarToky (`shahriart
 > Fix the animate_x file and use animation where necessary keeping the best UX .. Also for the refresh indicator , use a Binance like refresh indicator and for the loader icon use the app logo itself ( around that would be a spinner in the app primary color while the logo being scaled a little  )  look weather it is done properly or not
 
 ### 24
-> follow this artifact for logging the API calls properly (https://claude.ai/artifact/K5Bk3TTJUF4bxd8m4CSuCq?sk=uiwCHtNkUSwPvbzoJj6Lyw)
+> follow this artifact for logging the API calls properly (link to a private Claude artifact — URL and share key redacted)
 
 - Plan approved: log in `BaseRemoteDataSource.callApi` with 📍 call-site lines (Riverpod controller layer),
   injected `Logger`, remove `LoggingInterceptor`.
@@ -158,14 +158,70 @@ Tool: Claude Code (Claude Opus 5.5). Developer: TaghyeerShahriarToky (`shahriart
 
 - Plan approved (armed toggle recolours only; same size as unarmed).
 
-### 27
+### 28
 > Should this not be saved in the local storage and pull to refresh reflects to the correct state being selected .. RN also resets that loaading mock data everytime
 
 - Persist: **Debug fail switches** only.
 - Brief rule: **Keep skeletons every launch** (no list cache).
 - Plan approved.
 
-### 28
+### 29
 > Be a senior dev to judge the work against the assessment .. Scrutiny and tell me the result
 
 - Review only (no code changes); findings and fix order presented.
+
+### 30
+> The flow seems a bit incorrect. When any of the fail button is tapped , the state should be saved and on pull to refresh, the selected state should be shown.clicking the selected button clears the states and on pull to refresh the data is shown .. on a app restart everything sets to the primary state .. Does this flow properly comply with the instruction brief .. if it does .. implement it properly
+
+- Fail mode: **Fail once, per brief (Recommended)**.
+- Pull-to-refresh failure: **Full error screen (Recommended)** — only for debug-switch failures.
+- Plan approved.
+
+### 31
+> The failed button state resets immediately when pull to rerfresh is performed but the state should change when the page loading ends.. Also once I have seen the message there is no way to unseen the message ( No way to reevaluate ). Should there be a way to reload the messages ( with unseen status ) according to the doc
+
+- Reset reads: **Swipe is enough (Recommended)** — no new control.
+- Plan approved.
+
+### 32
+> fix the bugs first, skip the git stuff
+
+### 33
+> yes do the accessibility fixes
+
+### 34
+> I have added some new images .. use them as logos and also fix and use the assetimageview (rename the file and class to a suitable one )
+
+- Plan approved: images → category tiles (megaphone/camera/document), empty + error discs; `AssetImageView` →
+  `core/widgets/app_asset_image.dart` `AppAssetImage`.
+
+### 35
+> is the dark mode skipped .. or is it prescribed in the doc ?
+
+### 36
+> add the theme toggle and dim the images in dark mode
+
+- Plan approved.
+
+### 37
+> Be a senior dev to judge the work against the assessment .. Scrutiny and tell me the result
+
+- Review only (second pass); findings and fix order presented.
+
+### 38
+> yes fix the 1 2
+
+- Read as steps 1 (code fixes) and 2 (README, redact the share key, fix this log's numbering) of the review.
+
+### 35
+> keep bootstrap and claude.md at the git ignore
+
+### 36
+> No remove them from git ignore
+
+- Which files: **CLAUDE.md + BOOTSTRAP.md** (track them again).
+
+### 37
+> The first header everything should be lined in one row ( Adjust the sizing ).. in bengali it does stay in one row but in english it comes to second line
+
+- Plan approved.

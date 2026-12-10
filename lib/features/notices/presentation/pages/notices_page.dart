@@ -1,8 +1,11 @@
+import 'package:clock/clock.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_values.dart';
+import '../../../../core/theme/theme_mode_notifier.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../domain/entities/notice.dart';
 import '../models/notice_filter.dart';
@@ -34,10 +37,22 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
   String? _openId;
   bool _entrancePlayed = false;
 
+  /// The last card tap, to ignore the second half of a double tap (it would
+  /// close the card the first half just opened).
+  ({String id, DateTime at})? _lastTap;
+
   NoticesController get _controller =>
       ref.read(noticesControllerProvider.notifier);
 
   void _onTap(Notice notice) {
+    final now = clock.now();
+    final last = _lastTap;
+    _lastTap = (id: notice.id, at: now);
+    if (last != null &&
+        last.id == notice.id &&
+        now.difference(last.at) < kDoubleTapTimeout) {
+      return;
+    }
     if (_openId == notice.id) {
       setState(() => _openId = null);
       return;
@@ -78,9 +93,13 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
   }
 
   Future<void> _onRefresh() async {
-    final failure = await _controller.refresh();
+    // A failure armed with the debug switch shows the full error state; a
+    // real one keeps the list and offers Retry in a toast.
+    final debugFailure =
+        ref.read(mockFailureSwitchProvider)?.failNextLoad ?? false;
+    final failure = await _controller.refresh(showErrorScreen: debugFailure);
     if (!mounted) return;
-    if (failure != null) {
+    if (failure != null && !debugFailure) {
       _showRetry('notices.refreshFailed'.tr(), _onRefresh);
     } else {
       setState(() => _openId = null);
@@ -98,10 +117,16 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
     Locale(context.locale.languageCode == 'bn' ? 'en' : 'bn'),
   );
 
+  /// The list to show, or null for the loading / error views. An error hides
+  /// the list even when Riverpod still carries the previous data (a refresh
+  /// failed by the debug switch, see `NoticesController.refresh`).
+  static NoticesState? _shown(AsyncValue<NoticesState> notices) =>
+      notices.hasError ? null : notices.value;
+
   /// The content under the filters. Keys change only when the kind of content
   /// (or the filter) changes, so the switcher cross-fades just those moments.
   Widget _body(AsyncValue<NoticesState> notices, List<Notice> visible) {
-    final data = notices.value;
+    final data = _shown(notices);
     if (data == null) {
       if (notices.isLoading) {
         return const NoticesLoadingView(key: ValueKey('loading'));
@@ -125,7 +150,13 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
       );
     }
     final animateEntrance = !_entrancePlayed;
-    _entrancePlayed = true;
+    // Marked after the frame, not here: build must stay free of side effects.
+    // No setState needed — the next build just reads it.
+    if (animateEntrance) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _entrancePlayed = true,
+      );
+    }
     return NoticesList(
       key: ValueKey('list-${_filter.name}'),
       notices: visible,
@@ -142,7 +173,7 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
   Widget build(BuildContext context) {
     final notices = ref.watch(noticesControllerProvider);
     final failures = ref.watch(mockFailureSwitchProvider);
-    final data = notices.value;
+    final data = _shown(notices);
     final hasNotices = data != null && data.notices.isNotEmpty;
     final visible = data == null
         ? const <Notice>[]
@@ -166,6 +197,9 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
                     hasNotices && data.unreadCount > 0 && !data.markingAll,
                 onMarkAllRead: _onMarkAllRead,
                 onToggleLanguage: _onToggleLanguage,
+                themeMode: ref.watch(themeModeProvider),
+                onToggleTheme: () =>
+                    ref.read(themeModeProvider.notifier).cycle(),
               ),
               const SizedBox(height: AppSpacing.lg),
               if (hasNotices) ...[

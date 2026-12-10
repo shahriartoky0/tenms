@@ -9,7 +9,16 @@ extension BuildContextX on BuildContext {
   ColorScheme get colors => Theme.of(this).colorScheme;
 
   /// Figma colours ColorScheme has no slot for (registered by AppTheme).
-  AppPalette get palette => Theme.of(this).extension<AppPalette>()!;
+  /// The app palette; falls back to the built-in one for the brightness
+  /// when a theme lacks it (e.g. a bare test MaterialApp).
+  AppPalette get palette {
+    final theme = Theme.of(this);
+    return theme.extension<AppPalette>() ??
+        (theme.brightness == Brightness.dark
+            ? AppPalette.dark
+            : AppPalette.light);
+  }
+
   Size get screenSize => MediaQuery.sizeOf(this);
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   void unfocus() => FocusScope.of(this).unfocus();

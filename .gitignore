@@ -53,9 +53,7 @@ app.*.map.json
 # Kept on disk so the AI workflow keeps working; NOT part of the submission.
 # =====================================================================
 /instruction/
-/CLAUDE.md
 /AGENTS.md
-/BOOTSTRAP.md
 /SETUP.md
 /SETUP-STATE.md
 /TEAM-KIT.md

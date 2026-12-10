@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_values.dart';
 import '../utils/extensions.dart';
+import 'app_tap_target.dart';
 
-/// Tinted pill with an icon and a small label.
+/// Tinted pill with an icon and a small label. Hit area at least 48 dp.
 class AppIconChip extends StatelessWidget {
   const AppIconChip({
     required this.icon,
@@ -20,29 +21,32 @@ class AppIconChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final fg = colors.onPrimaryContainer;
-    return Semantics(
-      button: true,
-      child: Material(
-        color: colors.primaryContainer,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 14, color: fg),
-                const SizedBox(width: AppSpacing.xs),
-                Text(
-                  label,
-                  style: context.textTheme.labelSmall?.copyWith(color: fg),
-                ),
-              ],
+    return AppTapTarget(
+      onTap: onTap,
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: colors.primaryContainer,
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 14, color: fg),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    label,
+                    style: context.textTheme.labelSmall?.copyWith(color: fg),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

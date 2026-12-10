@@ -1,11 +1,15 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 
 import '../constants/app_text_styles.dart';
 import '../constants/app_values.dart';
 import '../utils/extensions.dart';
+import 'app_tap_target.dart';
 
 /// The app's one button (pill shaped). Ignores repeat taps within 500 ms,
 /// shows a spinner while [isLoading], and takes its look from a [variant].
+/// However small it looks, its hit area is at least 48 dp ([AppTapTarget]),
+/// and its height grows with large text instead of clipping it.
 class AppButton extends StatefulWidget {
   const AppButton({
     required this.label,
@@ -39,7 +43,7 @@ class AppButton extends StatefulWidget {
   final bool fullWidth;
   final double? width;
 
-  /// Defaults to the variant's height.
+  /// Minimum height; defaults to the variant's. Large text makes it taller.
   final double? height;
   final double borderRadius;
   final TextStyle? textStyle;
@@ -80,7 +84,7 @@ class _AppButtonState extends State<AppButton> {
 
   void _handleTap() {
     if (!_interactive) return;
-    final now = DateTime.now();
+    final now = clock.now();
     if (_lastTapAt != null && now.difference(_lastTapAt!) < _debounce) return;
     _lastTapAt = now;
     widget.onPressed!();
@@ -106,70 +110,77 @@ class _AppButtonState extends State<AppButton> {
     final textStyle = (widget.textStyle ?? style.textStyle).copyWith(color: fg);
     final height = widget.height ?? style.height;
 
-    return Semantics(
-      button: true,
-      enabled: _interactive,
-      label: widget.semanticLabel,
-      excludeSemantics: widget.semanticLabel != null,
-      child: Opacity(
-        opacity: _enabled ? 1 : 0.5,
-        child: AnimatedScale(
-          scale: _interactive && _pressed ? 0.96 : 1,
-          duration: _pressed ? Duration.zero : _pressOut,
-          curve: Curves.easeOutBack,
-          child: Material(
-            color: bg,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(widget.borderRadius),
-              side: border ?? BorderSide.none,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Listener(
-              onPointerDown: _interactive ? (_) => _setPressed(true) : null,
-              onPointerUp: _interactive ? (_) => _releaseNextFrame() : null,
-              onPointerCancel: _interactive ? (_) => _releaseNextFrame() : null,
-              child: InkWell(
-                onTap: _interactive ? _handleTap : null,
-                onTapCancel: _interactive ? _releaseNextFrame : null,
-                splashColor: fg.withValues(alpha: 0.12),
-                highlightColor: fg.withValues(alpha: 0.06),
-                child: Container(
-                  width: widget.fullWidth ? double.infinity : widget.width,
-                  height: height,
-                  padding: widget.padding ?? style.padding,
-                  // Hug the label unless a width is asked for.
-                  child: Center(
-                    widthFactor: widget.fullWidth || widget.width != null
-                        ? null
-                        : 1,
-                    child: AnimatedSwitcher(
-                      duration: _switch,
-                      switchInCurve: Curves.easeOut,
-                      switchOutCurve: Curves.easeIn,
-                      child: widget.isLoading
-                          ? SizedBox(
-                              key: const ValueKey('loading'),
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation(fg),
+    return AppTapTarget(
+      onTap: _interactive ? _handleTap : null,
+      child: Semantics(
+        button: true,
+        enabled: _interactive,
+        label: widget.semanticLabel,
+        excludeSemantics: widget.semanticLabel != null,
+        child: Opacity(
+          opacity: _enabled ? 1 : 0.5,
+          child: AnimatedScale(
+            scale: _interactive && _pressed ? 0.96 : 1,
+            duration: _pressed ? Duration.zero : _pressOut,
+            curve: Curves.easeOutBack,
+            child: Material(
+              color: bg,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(widget.borderRadius),
+                side: border ?? BorderSide.none,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Listener(
+                onPointerDown: _interactive ? (_) => _setPressed(true) : null,
+                onPointerUp: _interactive ? (_) => _releaseNextFrame() : null,
+                onPointerCancel: _interactive
+                    ? (_) => _releaseNextFrame()
+                    : null,
+                child: InkWell(
+                  onTap: _interactive ? _handleTap : null,
+                  onTapCancel: _interactive ? _releaseNextFrame : null,
+                  splashColor: fg.withValues(alpha: 0.12),
+                  highlightColor: fg.withValues(alpha: 0.06),
+                  child: Container(
+                    width: widget.fullWidth ? double.infinity : widget.width,
+                    constraints: BoxConstraints(minHeight: height),
+                    padding: widget.padding ?? style.padding,
+                    // Hug the label unless a width is asked for; always hug
+                    // its height (the min height above centres it).
+                    child: Center(
+                      widthFactor: widget.fullWidth || widget.width != null
+                          ? null
+                          : 1,
+                      heightFactor: 1,
+                      child: AnimatedSwitcher(
+                        duration: _switch,
+                        switchInCurve: Curves.easeOut,
+                        switchOutCurve: Curves.easeIn,
+                        child: widget.isLoading
+                            ? SizedBox(
+                                key: const ValueKey('loading'),
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation(fg),
+                                ),
+                              )
+                            : _ButtonLabel(
+                                key: const ValueKey('label'),
+                                label: widget.label,
+                                textStyle: textStyle,
+                                color: fg,
+                                prefix: widget.icon != null
+                                    ? Icon(
+                                        widget.icon,
+                                        size: 16,
+                                        color: widget.iconColor ?? fg,
+                                      )
+                                    : widget.prefixIcon,
+                                suffix: widget.suffixIcon,
                               ),
-                            )
-                          : _ButtonLabel(
-                              key: const ValueKey('label'),
-                              label: widget.label,
-                              textStyle: textStyle,
-                              color: fg,
-                              prefix: widget.icon != null
-                                  ? Icon(
-                                      widget.icon,
-                                      size: 16,
-                                      color: widget.iconColor ?? fg,
-                                    )
-                                  : widget.prefixIcon,
-                              suffix: widget.suffixIcon,
-                            ),
+                      ),
                     ),
                   ),
                 ),
@@ -200,6 +211,13 @@ class _ButtonLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Icon-only button: `label: ''` with an icon (give it a semanticLabel).
+    if (label.isEmpty && prefix != null && suffix == null) {
+      return IconTheme(
+        data: IconThemeData(color: color),
+        child: prefix!,
+      );
+    }
     final text = Text(
       label,
       style: textStyle,
@@ -255,7 +273,8 @@ class PrimaryButtonVariant extends AppButtonVariant {
   AppButtonStyle resolve(BuildContext context) {
     final colors = context.colors;
     return AppButtonStyle(
-      backgroundColor: colors.primary,
+      // Not `colors.primary`: white on it is too faint for small text.
+      backgroundColor: context.palette.primaryFill,
       foregroundColor: colors.onPrimary,
       textStyle: AppTextStyles.labelLarge,
       height: 34,
@@ -273,7 +292,7 @@ class TertiaryButtonVariant extends AppButtonVariant {
   @override
   AppButtonStyle resolve(BuildContext context) => AppButtonStyle(
     backgroundColor: Colors.transparent,
-    foregroundColor: context.colors.primary,
+    foregroundColor: context.palette.primaryText,
     textStyle: AppTextStyles.labelLarge,
     height: 26,
     padding: const EdgeInsets.symmetric(

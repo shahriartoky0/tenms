@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 /// `context.colors` / `context.palette` instead.
 abstract final class AppColors {
   static const primary = Color(0xFF0891B2);
+
+  /// Darker shade of [primary] for text: white on it, and it on white, are
+  /// 5.4:1 (WCAG AA). [primary] itself is only 3.7:1 — fine for fills,
+  /// borders and icons, too light for small text.
+  static const primaryStrong = Color(0xFF0E7490);
   static const onPrimary = Color(0xFFFFFFFF);
   static const error = Color(0xFFE5484D);
   static const onError = Color(0xFFFFFFFF);

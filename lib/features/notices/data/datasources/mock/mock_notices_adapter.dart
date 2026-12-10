@@ -62,10 +62,14 @@ class MockNoticesAdapter implements HttpClientAdapter {
       );
     }
     final isGet = options.method.toUpperCase() == 'GET';
-    final fail = isGet ? _failures.consumeLoad() : _failures.consumeSave();
 
     await Future<void>.delayed(latency);
     await _ensureSeeded();
+
+    // Used up when the answer is sent, not when the request starts: the debug
+    // button stays armed for the whole loading time and clears as the error
+    // or rollback appears. Disarming it during the wait cancels the failure.
+    final fail = isGet ? _failures.consumeLoad() : _failures.consumeSave();
 
     if (fail) {
       return _json(503, {

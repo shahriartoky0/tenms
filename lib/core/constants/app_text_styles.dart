@@ -17,6 +17,17 @@ abstract final class AppTextStyles {
     letterSpacing: -0.25,
   );
 
+  /// The screen header title: one step under [headlineMedium] so the title
+  /// and its actions share one row on a 360 dp phone.
+  static const headlineSmall = TextStyle(
+    fontFamily: _lexend,
+    fontFamilyFallback: _fallback,
+    fontSize: 24,
+    fontWeight: FontWeight.w700,
+    height: 1.25,
+    letterSpacing: -0.2,
+  );
+
   static const titleLarge = TextStyle(
     fontFamily: _lexend,
     fontFamilyFallback: _fallback,
@@ -87,6 +98,7 @@ abstract final class AppTextStyles {
 
   static const textTheme = TextTheme(
     headlineMedium: headlineMedium,
+    headlineSmall: headlineSmall,
     titleLarge: titleLarge,
     titleMedium: titleMedium,
     bodyMedium: bodyMedium,

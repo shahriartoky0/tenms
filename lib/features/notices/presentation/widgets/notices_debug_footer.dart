@@ -69,14 +69,15 @@ class _Toggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final fill = context.palette.primaryFill;
     return Semantics(
       toggled: armed,
       child: AppButton(
         label: label,
         variant: const MutedButtonVariant(),
-        backgroundColor: armed ? colors.primary : null,
+        backgroundColor: armed ? fill : null,
         foregroundColor: armed ? colors.onPrimary : null,
-        borderSide: armed ? BorderSide(color: colors.primary) : null,
+        borderSide: armed ? BorderSide(color: fill) : null,
         onPressed: onPressed,
       ),
     );

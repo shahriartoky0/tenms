@@ -21,7 +21,3 @@ class ThemeModeBuilder extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) =>
       builder(context, ref.watch(themeModeProvider));
 }
-
-/// Cycles system → light → dark.
-void cycleThemeMode(WidgetRef ref) =>
-    ref.read(themeModeProvider.notifier).cycle();

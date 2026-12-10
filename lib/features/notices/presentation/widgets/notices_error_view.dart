@@ -1,7 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../core/utils/extensions.dart';
+import '../../../../core/constants/app_assets.dart';
+import '../../../../core/constants/app_values.dart';
+import '../../../../core/widgets/app_asset_image.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_state_view.dart';
 
@@ -13,17 +15,26 @@ class NoticesErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    return AppStateView(
-      tone: AppStateTone.error,
-      illustration: Icon(
-        Icons.warning_amber_rounded,
-        size: 44,
-        color: context.isDark ? colors.onErrorContainer : colors.error,
-      ),
-      title: 'notices.error.title'.tr(),
-      message: 'notices.error.message'.tr(),
-      action: AppButton(label: 'common.retry'.tr(), onPressed: onRetry),
+    // Scrolls when it doesn't fit (large text, landscape) instead of
+    // overflowing; centred otherwise.
+    return CustomScrollView(
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: AppStateView(
+            tone: AppStateTone.error,
+            illustration: const AppAssetImage(
+              AppAssets.illustrationWarning,
+              width: AppSizes.stateIllustration,
+              height: AppSizes.stateIllustration,
+              dimInDark: true,
+            ),
+            title: 'notices.error.title'.tr(),
+            message: 'notices.error.message'.tr(),
+            action: AppButton(label: 'common.retry'.tr(), onPressed: onRetry),
+          ),
+        ),
+      ],
     );
   }
 }

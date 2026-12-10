@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../constants/app_values.dart';
 import '../utils/extensions.dart';
@@ -6,7 +7,11 @@ import '../utils/extensions.dart';
 /// Tappable card that expands in place to show [body].
 ///
 /// [emphasized] gives the full-strength look; pair it with a text [trailing]
-/// so the state isn't shown by colour alone.
+/// so the state isn't shown by colour alone. [prominent] makes the title
+/// bold — a second cue that needs no colour (e.g. unread).
+///
+/// For screen readers: [semanticValue] states what the colour shows (e.g.
+/// "Unread"), and [semanticActions] offer what a gesture does (e.g. swipe).
 class AppListCard extends StatelessWidget {
   const AppListCard({
     required this.leading,
@@ -16,8 +21,11 @@ class AppListCard extends StatelessWidget {
     super.key,
     this.trailing,
     this.emphasized = true,
+    this.prominent = false,
     this.expanded = false,
     this.body,
+    this.semanticValue,
+    this.semanticActions,
   });
 
   final Widget leading;
@@ -26,8 +34,11 @@ class AppListCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? trailing;
   final bool emphasized;
+  final bool prominent;
   final bool expanded;
   final Widget? body;
+  final String? semanticValue;
+  final Map<CustomSemanticsAction, VoidCallback>? semanticActions;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +50,8 @@ class AppListCard extends StatelessWidget {
     return Semantics(
       button: true,
       expanded: body == null ? null : expanded,
+      value: semanticValue,
+      customSemanticsActions: semanticActions,
       child: Material(
         color: emphasized ? colors.surface : palette.surfaceDim,
         animationDuration: AppDurations.fast,
@@ -69,6 +82,9 @@ class AppListCard extends StatelessWidget {
                             AnimatedDefaultTextStyle(
                               duration: AppDurations.fast,
                               style: text.titleMedium!.copyWith(
+                                fontWeight: prominent
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
                                 color: emphasized
                                     ? colors.onSurface
                                     : palette.textSecondary,

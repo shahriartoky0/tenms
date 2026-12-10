@@ -104,4 +104,30 @@ void main() {
     expect(stored(), hasLength(12));
     expect(stored().values.every((read) => read == true), isTrue);
   });
+
+  test('a confirmed save whose device write fails still succeeds', () async {
+    final failingCache = _FailingWriteCache();
+    final repo = NoticesRepositoryImpl(
+      remote: remote,
+      local: NoticesLocalDataSource(failingCache),
+    );
+    when(() => remote.markRead('n_001')).thenAnswer((_) async {});
+    // The server kept it: reporting a failure would roll back a real change.
+    expect((await repo.markRead('n_001')).isRight(), isTrue);
+  });
+
+  test('saves landing together both stay stored', () async {
+    when(() => remote.markRead(any())).thenAnswer((_) async {});
+    await Future.wait([
+      repository.markRead('n_001'),
+      repository.markRead('n_003'),
+    ]);
+    expect(stored(), {'n_001': true, 'n_003': true});
+  });
+}
+
+class _FailingWriteCache extends InMemoryLocalCache {
+  @override
+  Future<void> write(String key, String value) async =>
+      throw StateError('disk full');
 }

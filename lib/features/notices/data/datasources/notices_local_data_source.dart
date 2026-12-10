@@ -23,10 +23,19 @@ class NoticesLocalDataSource {
     }
   }
 
+  /// The last queued write. Writes run one at a time: each is a
+  /// read-merge-write, and two overlapping ones would drop each other's ids.
+  Future<void> _writes = Future.value();
+
   /// Merges [updates] over what is stored.
-  Future<void> saveStates(Map<String, bool> updates) async {
-    if (updates.isEmpty) return;
-    final merged = {...await readStates(), ...updates};
-    await _cache.write(key, jsonEncode(merged));
+  Future<void> saveStates(Map<String, bool> updates) {
+    if (updates.isEmpty) return Future.value();
+    final write = _writes.then((_) async {
+      final merged = {...await readStates(), ...updates};
+      await _cache.write(key, jsonEncode(merged));
+    });
+    // A failed write must not block the ones queued after it.
+    _writes = write.catchError((Object _) {});
+    return write;
   }
 }

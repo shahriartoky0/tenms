@@ -26,7 +26,7 @@ void setupNoticesDependencies(AppEnvironment env) {
       () => NoticesLocalDataSource(sl()),
     )
     ..registerLazySingleton<NoticesRepository>(
-      () => NoticesRepositoryImpl(remote: sl(), local: sl()),
+      () => NoticesRepositoryImpl(remote: sl(), local: sl(), logger: sl()),
     )
     ..registerLazySingleton(() => GetNotices(sl()))
     ..registerLazySingleton(() => MarkNoticeRead(sl()))

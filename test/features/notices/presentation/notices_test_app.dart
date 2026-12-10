@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -62,12 +63,38 @@ Widget noticesTestApp(
   ),
 );
 
-/// Pumps until translations have loaded (asset loading is async).
+/// Pumps until translations have loaded (asset loading is async and its
+/// time varies). Until then `Localizations` builds nothing under it, so wait
+/// for the app's Navigator rather than a fixed delay.
 Future<void> pumpLocalized(WidgetTester tester, Widget app) async {
-  await tester.runAsync(() async {
-    await tester.pumpWidget(app);
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-  });
+  // rootBundle caches each asset's future. One first loaded inside an earlier
+  // test's fake-async zone (e.g. a runtime language switch) never completes
+  // here, so start every test with a fresh cache.
+  rootBundle.clear();
+  await tester.runAsync(() => tester.pumpWidget(app));
+  for (var i = 0; i < 40 && find.byType(Navigator).evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 25)),
+    );
+    await tester.pump();
+  }
   await tester.pump();
   await tester.pump();
+}
+
+/// Loads the app's bundled fonts, so a test measures text as a phone draws
+/// it (the default test font draws every glyph as a full square).
+Future<void> loadAppFonts() async {
+  const families = {
+    'Inter': ['Inter-Regular', 'Inter-Medium', 'Inter-SemiBold', 'Inter-Bold'],
+    'Lexend': ['Lexend-SemiBold', 'Lexend-Bold'],
+    'NotoSansBengali': ['NotoSansBengali-Regular', 'NotoSansBengali-SemiBold'],
+  };
+  for (final MapEntry(key: family, value: files) in families.entries) {
+    final loader = FontLoader(family);
+    for (final file in files) {
+      loader.addFont(rootBundle.load('assets/fonts/$file.ttf'));
+    }
+    await loader.load();
+  }
 }

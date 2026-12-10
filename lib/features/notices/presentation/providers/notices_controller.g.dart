@@ -11,10 +11,18 @@ part of 'notices_controller.dart';
 /// The notices screen's state: load, refresh, and optimistic read changes
 /// with rollback.
 ///
-/// Saves are optimistic — the list changes at once, then the save runs; if it
-/// fails, exactly the notices it changed go back and the [Failure] is
-/// returned so the page can offer Retry. A repeated tap while a notice is
-/// saving is ignored; an opposite change (e.g. Undo) waits for it first.
+/// Every change shows at once. Its save then runs in order behind any earlier
+/// save of the same notice (an Undo never waits to show). Each change bumps
+/// the notice's version, so a late answer knows whether it is still the
+/// latest: a failure rolls back only if nothing newer replaced it, and it rolls
+/// back to what the server last confirmed, not to a guess. A repeated tap
+/// that asks for what is already shown does nothing.
+///
+/// Each load starts a new generation. Anything started under an older one —
+/// or before the debug error screen took over — is dropped when it answers,
+/// so a late save can't bring back a list the screen has moved on from. While
+/// the error screen shows, no save starts. A failure is returned only when it
+/// visibly rolled something back, so the page never offers Retry for nothing.
 ///
 /// Riverpod's automatic retry is off: a failed load must stay on the error
 /// view until the user taps Retry (brief → Error state).
@@ -25,10 +33,18 @@ final noticesControllerProvider = NoticesControllerProvider._();
 /// The notices screen's state: load, refresh, and optimistic read changes
 /// with rollback.
 ///
-/// Saves are optimistic — the list changes at once, then the save runs; if it
-/// fails, exactly the notices it changed go back and the [Failure] is
-/// returned so the page can offer Retry. A repeated tap while a notice is
-/// saving is ignored; an opposite change (e.g. Undo) waits for it first.
+/// Every change shows at once. Its save then runs in order behind any earlier
+/// save of the same notice (an Undo never waits to show). Each change bumps
+/// the notice's version, so a late answer knows whether it is still the
+/// latest: a failure rolls back only if nothing newer replaced it, and it rolls
+/// back to what the server last confirmed, not to a guess. A repeated tap
+/// that asks for what is already shown does nothing.
+///
+/// Each load starts a new generation. Anything started under an older one —
+/// or before the debug error screen took over — is dropped when it answers,
+/// so a late save can't bring back a list the screen has moved on from. While
+/// the error screen shows, no save starts. A failure is returned only when it
+/// visibly rolled something back, so the page never offers Retry for nothing.
 ///
 /// Riverpod's automatic retry is off: a failed load must stay on the error
 /// view until the user taps Retry (brief → Error state).
@@ -37,10 +53,18 @@ final class NoticesControllerProvider
   /// The notices screen's state: load, refresh, and optimistic read changes
   /// with rollback.
   ///
-  /// Saves are optimistic — the list changes at once, then the save runs; if it
-  /// fails, exactly the notices it changed go back and the [Failure] is
-  /// returned so the page can offer Retry. A repeated tap while a notice is
-  /// saving is ignored; an opposite change (e.g. Undo) waits for it first.
+  /// Every change shows at once. Its save then runs in order behind any earlier
+  /// save of the same notice (an Undo never waits to show). Each change bumps
+  /// the notice's version, so a late answer knows whether it is still the
+  /// latest: a failure rolls back only if nothing newer replaced it, and it rolls
+  /// back to what the server last confirmed, not to a guess. A repeated tap
+  /// that asks for what is already shown does nothing.
+  ///
+  /// Each load starts a new generation. Anything started under an older one —
+  /// or before the debug error screen took over — is dropped when it answers,
+  /// so a late save can't bring back a list the screen has moved on from. While
+  /// the error screen shows, no save starts. A failure is returned only when it
+  /// visibly rolled something back, so the page never offers Retry for nothing.
   ///
   /// Riverpod's automatic retry is off: a failed load must stay on the error
   /// view until the user taps Retry (brief → Error state).
@@ -63,15 +87,23 @@ final class NoticesControllerProvider
   NoticesController create() => NoticesController();
 }
 
-String _$noticesControllerHash() => r'3c3460ef52f728ccdfc95b5b1517d5977aa4a009';
+String _$noticesControllerHash() => r'fc202def1dd36f05a139117300be02502b34ffcd';
 
 /// The notices screen's state: load, refresh, and optimistic read changes
 /// with rollback.
 ///
-/// Saves are optimistic — the list changes at once, then the save runs; if it
-/// fails, exactly the notices it changed go back and the [Failure] is
-/// returned so the page can offer Retry. A repeated tap while a notice is
-/// saving is ignored; an opposite change (e.g. Undo) waits for it first.
+/// Every change shows at once. Its save then runs in order behind any earlier
+/// save of the same notice (an Undo never waits to show). Each change bumps
+/// the notice's version, so a late answer knows whether it is still the
+/// latest: a failure rolls back only if nothing newer replaced it, and it rolls
+/// back to what the server last confirmed, not to a guess. A repeated tap
+/// that asks for what is already shown does nothing.
+///
+/// Each load starts a new generation. Anything started under an older one —
+/// or before the debug error screen took over — is dropped when it answers,
+/// so a late save can't bring back a list the screen has moved on from. While
+/// the error screen shows, no save starts. A failure is returned only when it
+/// visibly rolled something back, so the page never offers Retry for nothing.
 ///
 /// Riverpod's automatic retry is off: a failed load must stay on the error
 /// view until the user taps Retry (brief → Error state).

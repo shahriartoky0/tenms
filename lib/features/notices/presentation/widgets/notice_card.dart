@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_values.dart';
@@ -67,6 +68,15 @@ class NoticeCard extends StatelessWidget {
         subtitle: subtitle,
         trailing: unread ? AppStatusLabel(text: 'notices.new'.tr()) : null,
         emphasized: emphasized,
+        prominent: unread,
+        semanticValue: (unread ? 'notices.a11y.unread' : 'notices.a11y.read')
+            .tr(),
+        // The swipe, for screen-reader users who can't swipe a card.
+        semanticActions: {
+          CustomSemanticsAction(
+            label: (unread ? 'notices.swipeRead' : 'notices.swipeUnread').tr(),
+          ): onToggleRead,
+        },
         expanded: expanded,
         onTap: onTap,
         body: Column(

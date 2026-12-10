@@ -18,7 +18,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.toastForeground,
     required this.toastBorder,
     required this.toastAction,
+    required this.primaryText,
+    required this.primaryFill,
   });
+
+  /// Primary-coloured text on a surface (e.g. "New", "Mark all read"),
+  /// readable at small sizes in this mode.
+  final Color primaryText;
+
+  /// A primary fill that carries `onPrimary` text (selected chip, Retry).
+  final Color primaryFill;
 
   /// Read notice card (dimmer than an unread card in dark mode).
   final Color surfaceDim;
@@ -53,6 +62,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     toastForeground: AppColors.toastForeground,
     toastBorder: Color(0x00000000),
     toastAction: AppColors.warning,
+    primaryText: AppColors.primaryStrong,
+    primaryFill: AppColors.primaryStrong,
   );
 
   static const dark = AppPalette(
@@ -67,6 +78,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     toastForeground: AppColors.toastForegroundDark,
     toastBorder: AppColors.toastBorderDark,
     toastAction: AppColors.warning,
+    // On the dark surfaces the brand primary already reads at 4.7:1.
+    primaryText: AppColors.primary,
+    primaryFill: AppColors.primaryStrong,
   );
 
   @override
@@ -82,6 +96,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? toastForeground,
     Color? toastBorder,
     Color? toastAction,
+    Color? primaryText,
+    Color? primaryFill,
   }) {
     return AppPalette(
       surfaceDim: surfaceDim ?? this.surfaceDim,
@@ -95,6 +111,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       toastForeground: toastForeground ?? this.toastForeground,
       toastBorder: toastBorder ?? this.toastBorder,
       toastAction: toastAction ?? this.toastAction,
+      primaryText: primaryText ?? this.primaryText,
+      primaryFill: primaryFill ?? this.primaryFill,
     );
   }
 
@@ -117,6 +135,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       toastForeground: Color.lerp(toastForeground, other.toastForeground, t)!,
       toastBorder: Color.lerp(toastBorder, other.toastBorder, t)!,
       toastAction: Color.lerp(toastAction, other.toastAction, t)!,
+      primaryText: Color.lerp(primaryText, other.primaryText, t)!,
+      primaryFill: Color.lerp(primaryFill, other.primaryFill, t)!,
     );
   }
 }
